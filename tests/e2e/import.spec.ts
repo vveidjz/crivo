@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { startExampleReview } from "#tests/helpers/example.ts"
 
 test("opens a CSV with canonical headers", async ({ page }) => {
   await page.goto("/")
@@ -14,6 +15,7 @@ test("keeps a corrected draft when a replacement is declined", async ({
   page,
 }) => {
   await page.goto("/")
+  await startExampleReview(page)
   await page.getByRole("button", { name: "Editar Marfim, registro 5" }).click()
   await page.getByLabel("SKU", { exact: true }).fill("T-005")
   await page.getByRole("button", { name: "Salvar correção" }).click()
@@ -42,4 +44,71 @@ test("maps supplier columns using the first product as a sample", async ({
   await form.getByRole("button", { name: "Revisar lote" }).click()
   await expect(page.locator("tbody tr")).toHaveCount(1)
   await expect(page.locator("tbody")).toContainText("Argila")
+})
+
+test("lets a first-time visitor cancel the example and import the downloaded CSV", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/")
+  const welcome = page.getByRole("heading", {
+    name: "Importe e revise seu catálogo",
+  })
+  await expect(welcome).toBeVisible()
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await expect(
+    page.getByRole("navigation", { name: "Visualizações" }),
+  ).toHaveCount(0)
+
+  const example = page.getByRole("button", { name: "Testar com exemplo" })
+  await example.click()
+  await expect(
+    page.getByRole("dialog", { name: "Mapear colunas" }),
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(example).toBeFocused()
+
+  const downloaded = page.waitForEvent("download")
+  await page.getByRole("link", { name: "Baixar CSV de exemplo" }).click()
+  const download = await downloaded
+  const file = testInfo.outputPath(download.suggestedFilename())
+  await download.saveAs(file)
+  const choosing = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Importar meu CSV" }).click()
+  await (await choosing).setFiles(file)
+  const mapping = page.getByRole("dialog", { name: "Mapear colunas" })
+  await expect(mapping.getByLabel("SKU")).toHaveValue("0")
+  await mapping.getByRole("button", { name: "Revisar lote" }).click()
+  await expect(page.locator("tbody tr")).toHaveCount(6)
+  await expect(
+    page.getByRole("heading", { name: "Produtos do arquivo" }),
+  ).toBeFocused()
+})
+
+test("returns home by keyboard and can start another import after discarding corrections", async ({
+  page,
+}) => {
+  await page.goto("/?exemplo=fornecedor")
+  await page.getByRole("button", { name: "Revisar lote" }).click()
+  await page.getByRole("button", { name: "Editar Marfim, registro 5" }).click()
+  await page.getByLabel("SKU", { exact: true }).fill("T-005")
+  await page.getByRole("button", { name: "Salvar correção" }).click()
+
+  const home = page.getByRole("button", { name: "Crivo, voltar ao início" })
+  await home.focus()
+  page.once("dialog", (dialog) => dialog.dismiss())
+  await page.keyboard.press("Enter")
+  await expect(page.locator("tbody")).toContainText("T-005")
+  page.once("dialog", (dialog) => dialog.accept())
+  await home.click()
+  await expect(
+    page.getByRole("heading", { name: "Importe e revise seu catálogo" }),
+  ).toBeFocused()
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  const choosing = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Importar meu CSV" }).click()
+  await (await choosing).setFiles("tests/fixtures/catalog.csv")
+  await expect(page.locator("tbody tr")).toHaveCount(1)
+  await expect(page.locator("tbody")).toContainText("0007")
 })

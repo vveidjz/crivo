@@ -64,6 +64,10 @@ header {
   justify-content: space-between;
 }
 .brand {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
   font-size: 27px;
   font-weight: 780;
   letter-spacing: -1.5px;
@@ -117,11 +121,22 @@ h1 {
   max-width: 52ch;
   color: #41544a;
 }
+.hero-welcome {
+  gap: 20px;
+  padding-block: clamp(32px, 6vw, 76px);
+}
 .deck {
   position: relative;
   align-self: stretch;
   min-width: 190px;
   margin: 0 18px;
+}
+.hero-welcome :where(.actions) {
+  margin-top: 24px;
+}
+.hero-welcome :where(.deck) {
+  align-self: center;
+  height: 130px;
 }
 .chip {
   position: absolute;

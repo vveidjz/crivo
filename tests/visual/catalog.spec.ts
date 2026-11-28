@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { startExampleReview } from "#tests/helpers/example.ts"
 
 test.use({
   viewport: { width: 1280, height: 900 },
@@ -10,6 +11,7 @@ test.use({
 
 test("review visual", async ({ page }) => {
   await page.goto("/")
+  await startExampleReview(page)
   await page.getByLabel("Só com pendências").check()
   await expect(page.locator("tbody tr")).toHaveCount(3)
   await expect(
@@ -19,6 +21,7 @@ test("review visual", async ({ page }) => {
 
 test("preview visual", async ({ page }) => {
   await page.goto("/")
+  await startExampleReview(page)
   await page.getByRole("button", { name: "Prévia do catálogo" }).click()
   await expect(page.getByRole("article")).toHaveCount(6)
   await expect(page.locator(".cards")).toHaveScreenshot("preview.png", {
@@ -28,9 +31,16 @@ test("preview visual", async ({ page }) => {
 
 test("mapping visual", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Testar mapeamento" }).click()
+  await page.getByRole("button", { name: "Testar com exemplo" }).click()
   await expect(page.getByRole("combobox")).toHaveCount(5)
   await expect(
     page.getByRole("dialog", { name: "Mapear colunas" }),
   ).toHaveScreenshot("mapping.png", { animations: "disabled" })
+})
+
+test("welcome visual", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.locator(".hero-welcome")).toHaveScreenshot("welcome.png", {
+    animations: "disabled",
+  })
 })

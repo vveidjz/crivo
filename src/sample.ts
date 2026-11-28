@@ -1,4 +1,4 @@
-export const sampleCSV = `sku;nome;preco;categoria;cor
+export const sampleCSV = `Referência;Descrição;Valor;Categoria;Cor
 T-001;Argila;89,90;Tinta mineral;#ba7961
 T-002;Musgo;94,50;Tinta mineral;#788c75
 T-003;Azul profundo;a combinar;Esmalte;#435a80

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { startExampleReview } from "#tests/helpers/example.ts"
 
 async function upload(
   page: Page,
@@ -16,6 +17,7 @@ test("keeps the current batch on invalid files or cancelled mapping", async ({
   page,
 }) => {
   await page.goto("/")
+  await startExampleReview(page)
   for (const [csv, message] of [
     ['nome;sku;preco\n"a;b;1', "aspas"],
     ["Nome;nome;Preço\na;b;1", "único"],
