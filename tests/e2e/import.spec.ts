@@ -83,3 +83,32 @@ test("lets a first-time visitor cancel the example and import the downloaded CSV
     page.getByRole("heading", { name: "Produtos do arquivo" }),
   ).toBeFocused()
 })
+
+test("returns home by keyboard and can start another import after discarding corrections", async ({
+  page,
+}) => {
+  await page.goto("/?exemplo=fornecedor")
+  await page.getByRole("button", { name: "Revisar lote" }).click()
+  await page.getByRole("button", { name: "Editar Marfim, registro 5" }).click()
+  await page.getByLabel("SKU", { exact: true }).fill("T-005")
+  await page.getByRole("button", { name: "Salvar correção" }).click()
+
+  const home = page.getByRole("button", { name: "Crivo, voltar ao início" })
+  await home.focus()
+  page.once("dialog", (dialog) => dialog.dismiss())
+  await page.keyboard.press("Enter")
+  await expect(page.locator("tbody")).toContainText("T-005")
+  page.once("dialog", (dialog) => dialog.accept())
+  await home.click()
+  await expect(
+    page.getByRole("heading", { name: "Importe e revise seu catálogo" }),
+  ).toBeFocused()
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  const choosing = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Importar meu CSV" }).click()
+  await (await choosing).setFiles("tests/fixtures/catalog.csv")
+  await expect(page.locator("tbody tr")).toHaveCount(1)
+  await expect(page.locator("tbody")).toContainText("0007")
+})

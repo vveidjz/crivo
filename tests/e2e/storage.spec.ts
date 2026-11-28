@@ -39,6 +39,10 @@ test("blocks incomplete batches and reopens confirmed data", async ({
     .getByLabel("Arquivo CSV")
     .setInputFiles("tests/fixtures/catalog.csv")
   await confirm.click()
+  await page.getByRole("button", { name: "Crivo, voltar ao início" }).click()
+  await expect(
+    page.getByRole("button", { name: "Importar meu CSV" }),
+  ).toBeVisible()
   await page.reload()
   await expect(
     page.getByRole("heading", { name: "Catálogo confirmado" }),
