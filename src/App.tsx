@@ -10,7 +10,7 @@ import {
   suggest,
 } from "#src/catalog.ts"
 import { EditDialog } from "#src/EditDialog.tsx"
-import { sampleUrl, supplier } from "#src/examples.ts"
+import { readExample, sampleUrl } from "#src/examples.ts"
 import { MappingDialog } from "#src/MappingDialog.tsx"
 import { Preview, Review } from "#src/Products.tsx"
 import { catalogKey, restore } from "#src/storage.ts"
@@ -18,23 +18,24 @@ import { catalogKey, restore } from "#src/storage.ts"
 export function App() {
   const [initial] = useState(restore)
   const [catalog, setCatalog] = useState(initial.catalog)
-  const [saved, setSaved] = useState(initial.saved)
+  const [saved, setSaved] = useState(initial.catalog !== null)
   const [editing, setEditing] = useState<number | null>(null)
-  const [reviewing, setReviewing] = useState(!initial.saved)
+  const [reviewing, setReviewing] = useState(initial.catalog === null)
   const [onlyIssues, setOnlyIssues] = useState(false)
   const previewButton = useRef<HTMLButtonElement>(null)
+  const reviewHeading = useRef<HTMLHeadingElement>(null)
   const filterInput = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState<Source | null>(() =>
-    !initial.saved &&
+    initial.catalog === null &&
     new URLSearchParams(location.search).get("exemplo") === "fornecedor"
-      ? supplier
+      ? readExample()
       : null,
   )
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState(initial.error)
   const request = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
-  const issues = issuesFor(catalog.items)
+  const issues = issuesFor(catalog?.items ?? [])
   const pending = issues.filter((list) => list.length).length
   function startReview(next: Source, columns: Columns) {
     if (
@@ -52,6 +53,7 @@ export function App() {
     setReviewing(true)
     setEditing(null)
     setError("")
+    requestAnimationFrame(() => reviewHeading.current?.focus())
   }
 
   async function openFile(file: File) {
@@ -72,6 +74,7 @@ export function App() {
   }
 
   function saveCorrection(item: Product) {
+    if (!catalog) return
     const updated = catalog.items.map((previous, index) =>
       index === editing ? item : previous,
     )
@@ -83,7 +86,7 @@ export function App() {
     if (rowDisappears) requestAnimationFrame(() => filterInput.current?.focus())
   }
   function confirmBatch() {
-    if (saved || pending) return
+    if (!catalog || saved || pending) return
     request.current++
     try {
       const previous = localStorage.getItem(catalogKey)
@@ -115,138 +118,166 @@ export function App() {
     setError("")
     requestAnimationFrame(() => previewButton.current?.focus())
   }
+  const actions = (
+    <div className="actions">
+      <button
+        type="button"
+        className={catalog ? "link" : "btn primary"}
+        onClick={() => {
+          request.current++
+          setSource(readExample())
+        }}
+      >
+        {catalog ? "Testar mapeamento" : "Testar com exemplo"}
+      </button>
+
+      <button
+        type="button"
+        className="btn"
+        onClick={() => fileInput.current?.click()}
+      >
+        {catalog ? "Abrir CSV" : "Importar meu CSV"}
+      </button>
+      <a className="link" href={sampleUrl} download="tintas-exemplo.csv">
+        Baixar CSV de exemplo
+      </a>
+    </div>
+  )
   return (
-    <section className="workspace" aria-label="Área de importação">
+    <>
+      <section className={catalog ? "hero" : "hero hero-welcome"}>
+        <div>
+          <h1>
+            {catalog ? "Importar catálogo" : "Importe e revise seu catálogo"}
+          </h1>
+          <p>
+            {catalog
+              ? "Confira os dados do seu CSV e veja como os produtos aparecem no catálogo."
+              : "Carregue um CSV, associe as colunas e corrija os produtos antes de confirmar o lote."}
+          </p>
+          {!catalog && actions}
+        </div>
+        <div className="deck" aria-hidden="true">
+          <i className="chip" />
+          <i className="chip" />
+          <i className="chip" />
+          <i className="chip" />
+        </div>
+      </section>
+      <input
+        hidden
+        aria-label="Arquivo CSV"
+        type="file"
+        accept=".csv,text/csv"
+        ref={fileInput}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
+          if (file) void openFile(file)
+        }}
+      />
       {error && (
         <p className="notice" role="alert">
           {error}
         </p>
       )}
-      <div className="filebar">
-        <div className="row">
-          <span className="filetag">CSV</span>
-          <div className="fileinfo">
-            <b className="filename">{catalog.fileName}</b>
-            <span className="soft">
-              {saved
-                ? "Catálogo salvo neste navegador"
-                : catalog.example
-                  ? "Lote de exemplo · Dados fictícios"
-                  : "Arquivo local · Em revisão"}
-            </span>
+      {catalog && (
+        <section className="workspace" aria-label="Área de importação">
+          <div className="filebar">
+            <div className="row">
+              <span className="filetag">CSV</span>
+              <div className="fileinfo">
+                <b className="filename">{catalog.fileName}</b>
+                <span className="soft">
+                  {saved
+                    ? "Catálogo salvo neste navegador"
+                    : catalog.example
+                      ? "Lote de exemplo · Dados fictícios"
+                      : "Arquivo local · Em revisão"}
+                </span>
+              </div>
+            </div>
+            {actions}
           </div>
-        </div>
-        <div className="actions">
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              request.current++
-              setSource(supplier)
-            }}
-          >
-            Testar mapeamento
-          </button>
-          <a className="link" href={sampleUrl} download="tintas-exemplo.csv">
-            Baixar exemplo
-          </a>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => fileInput.current?.click()}
-          >
-            Abrir CSV
-          </button>
-          <input
-            hidden
-            aria-label="Arquivo CSV"
-            type="file"
-            accept=".csv,text/csv"
-            ref={fileInput}
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ""
-              if (file) void openFile(file)
-            }}
-          />
-        </div>
-      </div>
-      <nav aria-label="Visualizações">
-        <button
-          type="button"
-          aria-pressed={reviewing}
-          onClick={() => setReviewing(true)}
-        >
-          Revisão do lote
-        </button>
-        <button
-          type="button"
-          ref={previewButton}
-          aria-pressed={!reviewing}
-          onClick={() => setReviewing(false)}
-        >
-          {saved ? "Catálogo salvo" : "Prévia do catálogo"}
-        </button>
-      </nav>
-      <div className="content">
-        <div className="toolbar">
-          <div>
-            <h2>
-              {reviewing
-                ? "Produtos do arquivo"
-                : saved
-                  ? "Catálogo confirmado"
-                  : "Prévia do catálogo"}
-            </h2>
-            <p className="summary" role="status">
-              {catalog.items.length} no lote · {catalog.items.length - pending}{" "}
-              prontos · {pending} com pendência
-            </p>
-          </div>
-          {reviewing && (
-            <label className="filter">
-              <input
-                ref={filterInput}
-                type="checkbox"
-                checked={onlyIssues}
-                onChange={(event) => setOnlyIssues(event.target.checked)}
+          <nav aria-label="Visualizações">
+            <button
+              type="button"
+              aria-pressed={reviewing}
+              onClick={() => setReviewing(true)}
+            >
+              Revisão do lote
+            </button>
+            <button
+              type="button"
+              ref={previewButton}
+              aria-pressed={!reviewing}
+              onClick={() => setReviewing(false)}
+            >
+              {saved ? "Catálogo salvo" : "Prévia do catálogo"}
+            </button>
+          </nav>
+          <div className="content">
+            <div className="toolbar">
+              <div>
+                <h2 ref={reviewHeading} tabIndex={-1}>
+                  {reviewing
+                    ? "Produtos do arquivo"
+                    : saved
+                      ? "Catálogo confirmado"
+                      : "Prévia do catálogo"}
+                </h2>
+                <p className="summary" role="status">
+                  {catalog.items.length} no lote ·{" "}
+                  {catalog.items.length - pending} prontos · {pending} com
+                  pendência
+                </p>
+              </div>
+              {reviewing && (
+                <label className="filter">
+                  <input
+                    ref={filterInput}
+                    type="checkbox"
+                    checked={onlyIssues}
+                    onChange={(event) => setOnlyIssues(event.target.checked)}
+                  />
+                  Só com pendências
+                </label>
+              )}
+            </div>
+            {reviewing ? (
+              <Review
+                items={catalog.items}
+                issues={issues}
+                onlyIssues={onlyIssues}
+                saved={saved}
+                onEdit={(index) => {
+                  request.current++
+                  setEditing(index)
+                }}
               />
-              Só com pendências
-            </label>
-          )}
-        </div>
-        {reviewing ? (
-          <Review
-            items={catalog.items}
-            issues={issues}
-            onlyIssues={onlyIssues}
-            saved={saved}
-            onEdit={(index) => {
-              request.current++
-              setEditing(index)
-            }}
-          />
-        ) : (
-          <Preview items={catalog.items} issues={issues} />
-        )}
-        <div className="bottom">
-          <p>
-            {saved
-              ? "Você pode fechar a aba. Seu catálogo estará aqui quando voltar."
-              : pending
-                ? "Corrija as pendências para confirmar o lote."
-                : "Ao confirmar, o catálogo será salvo neste navegador."}
-          </p>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={confirmBatch}
-            disabled={saved || pending > 0}
-          >
-            {saved ? "Lote confirmado" : "Confirmar lote"}
-          </button>
-        </div>
-      </div>
+            ) : (
+              <Preview items={catalog.items} issues={issues} />
+            )}
+            <div className="bottom">
+              <p>
+                {saved
+                  ? "Você pode fechar a aba. Seu catálogo estará aqui quando voltar."
+                  : pending
+                    ? "Corrija as pendências para confirmar o lote."
+                    : "Ao confirmar, o catálogo será salvo neste navegador."}
+              </p>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={confirmBatch}
+                disabled={saved || pending > 0}
+              >
+                {saved ? "Lote confirmado" : "Confirmar lote"}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
       {source && (
         <MappingDialog
           source={source}
@@ -254,7 +285,7 @@ export function App() {
           onDismiss={() => setSource(null)}
         />
       )}
-      {editing !== null && (
+      {catalog && editing !== null && (
         <EditDialog
           item={catalog.items[editing]}
           issues={issues[editing]}
@@ -262,6 +293,6 @@ export function App() {
           onDismiss={() => setEditing(null)}
         />
       )}
-    </section>
+    </>
   )
 }

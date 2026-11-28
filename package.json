@@ -43,6 +43,7 @@
     "react-dom": "19.3.1"
   },
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
   }
 }

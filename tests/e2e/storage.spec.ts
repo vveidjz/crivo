@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { startExampleReview } from "#tests/helpers/example.ts"
 
 test("opens catalogs from the prototype and lets users recover from invalid storage", async ({
   page,
@@ -21,13 +22,17 @@ test("opens catalogs from the prototype and lets users recover from invalid stor
   )
   await page.reload()
   await expect(page.getByRole("alert")).toContainText("recuperar")
-  await expect(page.locator("tbody tr")).toHaveCount(6)
+  await expect(
+    page.getByRole("button", { name: "Importar meu CSV" }),
+  ).toBeVisible()
+  await expect(page.getByRole("table")).toHaveCount(0)
 })
 
 test("blocks incomplete batches and reopens confirmed data", async ({
   page,
 }) => {
   await page.goto("/")
+  await startExampleReview(page)
   const confirm = page.getByRole("button", { name: "Confirmar lote" })
   await expect(confirm).toBeDisabled()
   await page

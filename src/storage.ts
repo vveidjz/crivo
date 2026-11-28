@@ -1,11 +1,4 @@
-import {
-  type Catalog,
-  issuesFor,
-  mapCatalog,
-  type Product,
-  suggest,
-} from "#src/catalog.ts"
-import { demo } from "#src/examples.ts"
+import { type Catalog, issuesFor, type Product } from "#src/catalog.ts"
 
 const required = ["sku", "name", "price"] as const
 
@@ -33,22 +26,17 @@ function isProduct(item: unknown): item is Product {
   )
 }
 
-export function restore(): { catalog: Catalog; saved: boolean; error: string } {
-  const initial = {
-    catalog: mapCatalog(demo, suggest(demo.headers)),
-    saved: false,
-    error: "",
-  }
+export function restore(): { catalog: Catalog | null; error: string } {
   let raw: string | null
   try {
     raw = localStorage.getItem(catalogKey)
   } catch {
     return {
-      ...initial,
+      catalog: null,
       error: "Armazenamento indisponível. Você ainda pode revisar o lote.",
     }
   }
-  if (raw === null) return initial
+  if (raw === null) return { catalog: null, error: "" }
   try {
     const saved = JSON.parse(raw)
     if (Array.isArray(saved?.items))
@@ -63,13 +51,13 @@ export function restore(): { catalog: Catalog; saved: boolean; error: string } {
       saved.items.every(isProduct) &&
       issuesFor(saved.items).every((issues) => !issues.length)
     ) {
-      return { catalog: saved, saved: true, error: "" }
+      return { catalog: saved, error: "" }
     }
   } catch {
     /* Invalid stored data stays intact until the user confirms a replacement. */
   }
   return {
-    ...initial,
+    catalog: null,
     error:
       "Não foi possível ler o catálogo salvo. Abra o CSV de origem para recuperar os produtos.",
   }
