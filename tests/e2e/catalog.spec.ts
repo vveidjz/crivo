@@ -113,3 +113,17 @@ it("should leave an untouched draft without asking to discard corrections", asyn
     page.getByRole("heading", { name: "Importe e revise seu catálogo" }),
   ).toBeVisible()
 })
+
+it("should keep the edit action reachable with a long supplier SKU", async ({
+  page,
+}): Promise<void> => {
+  await page.setViewportSize({ width: 900, height: 800 })
+  await page.goto("/")
+  await upload(page, `sku,nome,preco\n${"FORNECEDOR_".repeat(12)},Tinta,13`)
+  const edit = page.getByRole("button", { name: /Editar Tinta/ })
+  await expect(edit).toBeInViewport({ ratio: 1 })
+  await edit.click()
+  await expect(
+    page.getByRole("dialog", { name: "Editar produto" }),
+  ).toBeVisible()
+})
