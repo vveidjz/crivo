@@ -1,10 +1,14 @@
 import {
-  type Catalog,
   issuesFor,
   maxProducts,
-  type Product,
   requiredFields,
 } from "#src/catalog/products.ts"
+import type {
+  Catalog,
+  Product,
+  RestoreResult,
+  SaveResult,
+} from "#src/catalog/types.ts"
 
 const catalogKey = "crivo.catalog.v1"
 
@@ -31,7 +35,7 @@ function isProduct(item: unknown): item is Product {
   )
 }
 
-export function restoreCatalog(): { catalog: Catalog | null; error: string } {
+export function restoreCatalog(): RestoreResult {
   let raw: string | null
   try {
     raw = localStorage.getItem(catalogKey)
@@ -71,7 +75,7 @@ export function restoreCatalog(): { catalog: Catalog | null; error: string } {
 export function saveCatalog(
   catalog: Catalog,
   confirmReplacement: () => boolean,
-) {
+): SaveResult {
   try {
     const previous = localStorage.getItem(catalogKey)
     if (previous !== null && !confirmReplacement()) return "cancelled"

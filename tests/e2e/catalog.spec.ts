@@ -5,7 +5,7 @@ async function upload(
   page: Page,
   text: string | Buffer,
   name = "fornecedor.csv",
-) {
+): Promise<void> {
   await page.getByLabel("Arquivo CSV").setInputFiles({
     name,
     mimeType: "text/csv",

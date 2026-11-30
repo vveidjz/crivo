@@ -1,8 +1,8 @@
+import type { ReactElement } from "react"
 import { price } from "#src/catalog/price.ts"
-import type { Product } from "#src/catalog/products.ts"
+import type { PreviewProps, ReviewProps, SwatchProps } from "#src/ui/types.ts"
 
-type Props = { items: Product[]; issues: string[][] }
-function Swatch({ item, className }: { item: Product; className: string }) {
+function Swatch({ item, className }: SwatchProps): ReactElement {
   const color =
     item.color && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : undefined
   return (
@@ -20,11 +20,7 @@ export function Review({
   onlyIssues,
   saved,
   onEdit,
-}: Props & {
-  onlyIssues: boolean
-  saved: boolean
-  onEdit: (index: number) => void
-}) {
+}: ReviewProps): ReactElement {
   if (onlyIssues && issues.every((list) => !list.length))
     return <p className="empty">Nenhuma pendência neste lote.</p>
   return (
@@ -77,7 +73,7 @@ export function Review({
                       ", registro " +
                       (index + 1)
                     }
-                    onClick={() => onEdit(index)}
+                    onClick={(): void => onEdit(index)}
                   >
                     Editar
                   </button>
@@ -91,7 +87,7 @@ export function Review({
   )
 }
 
-export function Preview({ items, issues }: Props) {
+export function Preview({ items, issues }: PreviewProps): ReactElement {
   return (
     <div className="cards">
       {items.map((item, index) => (

@@ -1,13 +1,5 @@
 import { validPrice } from "#src/catalog/price.ts"
-
-export type Product = {
-  sku: string
-  name: string
-  price: string
-  category?: string
-  color?: string
-}
-export type Catalog = { fileName: string; example: boolean; items: Product[] }
+import type { Product } from "#src/catalog/types.ts"
 
 export const maxProducts = 200
 export const requiredFields = ["sku", "name", "price"] as const
@@ -20,7 +12,7 @@ export const productLabels: Record<keyof Product, string> = {
   color: "Cor",
 }
 
-export function issuesFor(items: Product[]) {
+export function issuesFor(items: Product[]): string[][] {
   const counts = new Map<string, number>()
   for (const item of items) {
     const key = item.sku.trim().toUpperCase()

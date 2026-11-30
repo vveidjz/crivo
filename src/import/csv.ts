@@ -1,14 +1,8 @@
 import { parse } from "csv-parse/browser/esm/sync"
 import { maxProducts } from "#src/catalog/products.ts"
+import type { Source } from "#src/import/types.ts"
 
-export type Source = {
-  fileName: string
-  example: boolean
-  headers: string[]
-  rows: string[][]
-}
-
-export const normalizeHeader = (value: string) =>
+export const normalizeHeader = (value: string): string =>
   value
     .trim()
     .toLowerCase()
@@ -56,7 +50,7 @@ export function parseCSV(
   return { headers, rows, fileName, example }
 }
 
-export async function readFile(file: File) {
+export async function readFile(file: File): Promise<Source> {
   if (!file.name.toLowerCase().endsWith(".csv") || file.size > 256 * 1024)
     throw Error("Escolha um arquivo .csv de até 256 KiB.")
   const bytes = await file.arrayBuffer()

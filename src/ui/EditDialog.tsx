@@ -1,7 +1,8 @@
-import type { FormEvent } from "react"
+import type { FormEvent, ReactElement } from "react"
 import { validPrice } from "#src/catalog/price.ts"
-import { type Product, productLabels } from "#src/catalog/products.ts"
+import { productLabels } from "#src/catalog/products.ts"
 import { Dialog } from "#src/ui/Dialog.tsx"
+import type { EditDialogProps } from "#src/ui/types.ts"
 
 const editableFields = ["name", "sku", "price"] as const
 
@@ -10,13 +11,8 @@ export function EditDialog({
   issues,
   onSave,
   onDismiss,
-}: {
-  item: Product
-  issues: string[]
-  onSave: (item: Product) => void
-  onDismiss: () => void
-}) {
-  function submit(event: FormEvent<HTMLFormElement>) {
+}: EditDialogProps): ReactElement {
+  function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     const form = event.currentTarget
     const next = { ...item }
@@ -51,7 +47,9 @@ export function EditDialog({
               required
               inputMode={key === "price" ? "decimal" : "text"}
               aria-describedby={key === "price" ? "priceHelp" : undefined}
-              onInput={(event) => event.currentTarget.setCustomValidity("")}
+              onInput={(event): void =>
+                event.currentTarget.setCustomValidity("")
+              }
             />
           </label>
         ))}

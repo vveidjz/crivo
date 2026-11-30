@@ -56,7 +56,7 @@ async function upload(
   page: Page,
   text: string | Buffer,
   name = "fornecedor.csv",
-) {
+): Promise<void> {
   await page.getByLabel("Arquivo CSV").setInputFiles({
     name,
     mimeType: "text/csv",
@@ -83,7 +83,7 @@ test("preserves the previous confirmed catalog until replacement succeeds", asyn
   await expect(confirm).toBeEnabled()
   await page.evaluate(() => {
     const original = Storage.prototype.setItem
-    Storage.prototype.setItem = () => {
+    Storage.prototype.setItem = (): never => {
       Storage.prototype.setItem = original
       throw new DOMException("Quota", "QuotaExceededError")
     }

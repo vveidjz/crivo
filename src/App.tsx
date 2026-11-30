@@ -1,19 +1,17 @@
+import type { ReactElement } from "react"
 import { useRef, useState } from "react"
-import { issuesFor, type Product } from "#src/catalog/products.ts"
+import { issuesFor } from "#src/catalog/products.ts"
 import { restoreCatalog, saveCatalog } from "#src/catalog/storage.ts"
-import { readFile, type Source } from "#src/import/csv.ts"
+import type { Product } from "#src/catalog/types.ts"
+import { readFile } from "#src/import/csv.ts"
 import { readExample, sampleUrl } from "#src/import/example.ts"
-import {
-  type Columns,
-  mapCatalog,
-  needsMapping,
-  suggest,
-} from "#src/import/mapping.ts"
+import { mapCatalog, needsMapping, suggest } from "#src/import/mapping.ts"
+import type { Columns, Source } from "#src/import/types.ts"
 import { EditDialog } from "#src/ui/EditDialog.tsx"
 import { MappingDialog } from "#src/ui/MappingDialog.tsx"
 import { Preview, Review } from "#src/ui/Products.tsx"
 
-export function App() {
+export function App(): ReactElement {
   const [initial] = useState(restoreCatalog)
   const [catalog, setCatalog] = useState(initial.catalog)
   const [saved, setSaved] = useState(initial.catalog !== null)
@@ -36,7 +34,8 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const issues = issuesFor(catalog?.items ?? [])
   const pending = issues.filter((list) => list.length).length
-  function startReview(next: Source, columns: Columns) {
+
+  function startReview(next: Source, columns: Columns): void {
     if (
       dirty &&
       !window.confirm(
@@ -55,7 +54,7 @@ export function App() {
     requestAnimationFrame(() => reviewHeading.current?.focus())
   }
 
-  function goHome() {
+  function goHome(): void {
     if (
       dirty &&
       !window.confirm("Descartar as correções deste lote e voltar ao início?")
@@ -75,7 +74,7 @@ export function App() {
     requestAnimationFrame(() => pageHeading.current?.focus())
   }
 
-  async function openFile(file: File) {
+  async function openFile(file: File): Promise<void> {
     const id = ++request.current
     try {
       const next = await readFile(file)
@@ -92,7 +91,7 @@ export function App() {
     }
   }
 
-  function saveCorrection(item: Product) {
+  function saveCorrection(item: Product): void {
     if (!catalog) return
     const updated = catalog.items.map((previous, index) =>
       index === editing ? item : previous,
@@ -104,7 +103,8 @@ export function App() {
     setEditing(null)
     if (rowDisappears) requestAnimationFrame(() => filterInput.current?.focus())
   }
-  function confirmBatch() {
+
+  function confirmBatch(): void {
     if (!catalog || saved || pending) return
     request.current++
     const result = saveCatalog(catalog, () =>
@@ -131,12 +131,13 @@ export function App() {
     setError("")
     requestAnimationFrame(() => previewButton.current?.focus())
   }
+
   const actions = (
     <div className="actions">
       <button
         type="button"
         className={catalog ? "link" : "btn primary"}
-        onClick={() => {
+        onClick={(): void => {
           request.current++
           setSource(readExample())
         }}
@@ -147,7 +148,7 @@ export function App() {
       <button
         type="button"
         className="btn"
-        onClick={() => fileInput.current?.click()}
+        onClick={(): void => fileInput.current?.click()}
       >
         {catalog ? "Abrir CSV" : "Importar meu CSV"}
       </button>
@@ -198,7 +199,7 @@ export function App() {
           type="file"
           accept=".csv,text/csv"
           ref={fileInput}
-          onChange={(event) => {
+          onChange={(event): void => {
             const file = event.target.files?.[0]
             event.target.value = ""
             if (file) void openFile(file)
@@ -231,7 +232,7 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={reviewing}
-                onClick={() => setReviewing(true)}
+                onClick={(): void => setReviewing(true)}
               >
                 Revisão do lote
               </button>
@@ -239,7 +240,7 @@ export function App() {
                 type="button"
                 ref={previewButton}
                 aria-pressed={!reviewing}
-                onClick={() => setReviewing(false)}
+                onClick={(): void => setReviewing(false)}
               >
                 {saved ? "Catálogo salvo" : "Prévia do catálogo"}
               </button>
@@ -266,7 +267,9 @@ export function App() {
                       ref={filterInput}
                       type="checkbox"
                       checked={onlyIssues}
-                      onChange={(event) => setOnlyIssues(event.target.checked)}
+                      onChange={(event): void =>
+                        setOnlyIssues(event.target.checked)
+                      }
                     />
                     Só com pendências
                   </label>
@@ -278,7 +281,7 @@ export function App() {
                   issues={issues}
                   onlyIssues={onlyIssues}
                   saved={saved}
-                  onEdit={(index) => {
+                  onEdit={(index): void => {
                     request.current++
                     setEditing(index)
                   }}
@@ -310,8 +313,8 @@ export function App() {
       {source && (
         <MappingDialog
           source={source}
-          onApply={(columns) => startReview(source, columns)}
-          onDismiss={() => setSource(null)}
+          onApply={(columns): void => startReview(source, columns)}
+          onDismiss={(): void => setSource(null)}
         />
       )}
       {catalog && editing !== null && (
@@ -319,7 +322,7 @@ export function App() {
           item={catalog.items[editing]}
           issues={issues[editing]}
           onSave={saveCorrection}
-          onDismiss={() => setEditing(null)}
+          onDismiss={(): void => setEditing(null)}
         />
       )}
     </>

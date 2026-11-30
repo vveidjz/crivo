@@ -1,13 +1,9 @@
-import {
-  type Catalog,
-  productLabels,
-  requiredFields,
-} from "#src/catalog/products.ts"
-import { normalizeHeader, type Source } from "#src/import/csv.ts"
+import { productLabels, requiredFields } from "#src/catalog/products.ts"
+import type { Catalog } from "#src/catalog/types.ts"
+import { normalizeHeader } from "#src/import/csv.ts"
+import type { Columns, Field, Source } from "#src/import/types.ts"
 
 export const fields = [...requiredFields, "category", "color"] as const
-type Field = (typeof fields)[number]
-export type Columns = Record<Field, number>
 
 const aliases: Partial<Record<Field, string[]>> = {
   sku: ["referencia", "codigo"],
@@ -15,7 +11,7 @@ const aliases: Partial<Record<Field, string[]>> = {
   price: ["valor"],
 }
 
-export function isOptionalField(field: Field) {
+export function isOptionalField(field: Field): boolean {
   return field === "category" || field === "color"
 }
 
@@ -38,7 +34,7 @@ export function suggest(headers: string[]): Columns {
   return columns
 }
 
-export function needsMapping(source: Source) {
+export function needsMapping(source: Source): boolean {
   const names = source.headers.map(normalizeHeader)
   return (
     !requiredFields.every((field) =>

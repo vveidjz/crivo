@@ -1,4 +1,5 @@
 import { parseCSV } from "#src/import/csv.ts"
+import type { Source } from "#src/import/types.ts"
 
 const sampleCSV = `Referência;Descrição;Valor;Categoria;Cor
 T-001;Argila;89,90;Tinta mineral;#ba7961
@@ -11,6 +12,6 @@ T-006;Cobre;119,00;Esmalte;#98694f
 
 export const sampleUrl = `data:text/csv;charset=utf-8,${encodeURIComponent(sampleCSV)}`
 
-export function readExample() {
+export function readExample(): Source {
   return parseCSV(sampleCSV, "tintas-fornecedor.csv", true)
 }

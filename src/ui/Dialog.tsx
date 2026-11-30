@@ -1,22 +1,19 @@
-import { type ReactNode, useLayoutEffect, useRef } from "react"
+import type { ReactElement } from "react"
+import { useLayoutEffect, useRef } from "react"
+import type { DialogProps } from "#src/ui/types.ts"
 
 export function Dialog({
   id,
   title,
   children,
   onDismiss,
-}: {
-  id: string
-  title: string
-  children: ReactNode
-  onDismiss: () => void
-}) {
+}: DialogProps): ReactElement {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     dialog.showModal()
-    return () => dialog.close()
+    return (): void => dialog.close()
   }, [])
   return (
     <dialog

@@ -1,30 +1,26 @@
+import type { ReactElement } from "react"
 import { useState } from "react"
 import { productLabels } from "#src/catalog/products.ts"
-import type { Source } from "#src/import/csv.ts"
 import {
-  type Columns,
   fields,
   isOptionalField,
   mappingError,
   suggest,
 } from "#src/import/mapping.ts"
 import { Dialog } from "#src/ui/Dialog.tsx"
+import type { MappingDialogProps } from "#src/ui/types.ts"
 
 export function MappingDialog({
   source,
   onApply,
   onDismiss,
-}: {
-  source: Source
-  onApply: (columns: Columns) => void
-  onDismiss: () => void
-}) {
+}: MappingDialogProps): ReactElement {
   const [columns, setColumns] = useState(() => suggest(source.headers))
   const issue = mappingError(source.headers, columns)
   return (
     <Dialog id="mapper" title="Mapear colunas" onDismiss={onDismiss}>
       <form
-        onSubmit={(event) => {
+        onSubmit={(event): void => {
           event.preventDefault()
           if (!issue) onApply(columns)
         }}
@@ -51,7 +47,7 @@ export function MappingDialog({
                 <select
                   id={"column-" + field}
                   value={columns[field]}
-                  onChange={(event) =>
+                  onChange={(event): void =>
                     setColumns({
                       ...columns,
                       [field]: Number(event.target.value),
