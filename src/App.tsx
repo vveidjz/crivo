@@ -1,19 +1,17 @@
 import { useRef, useState } from "react"
+import { issuesFor, type Product } from "#src/catalog/products.ts"
+import { catalogKey, restore } from "#src/catalog/storage.ts"
+import { readFile, type Source } from "#src/import/csv.ts"
+import { readExample, sampleUrl } from "#src/import/example.ts"
 import {
   type Columns,
-  issuesFor,
   mapCatalog,
   needsMapping,
-  type Product,
-  readFile,
-  type Source,
   suggest,
-} from "#src/catalog.ts"
-import { EditDialog } from "#src/EditDialog.tsx"
-import { readExample, sampleUrl } from "#src/examples.ts"
-import { MappingDialog } from "#src/MappingDialog.tsx"
-import { Preview, Review } from "#src/Products.tsx"
-import { catalogKey, restore } from "#src/storage.ts"
+} from "#src/import/mapping.ts"
+import { EditDialog } from "#src/ui/EditDialog.tsx"
+import { MappingDialog } from "#src/ui/MappingDialog.tsx"
+import { Preview, Review } from "#src/ui/Products.tsx"
 
 export function App() {
   const [initial] = useState(restore)

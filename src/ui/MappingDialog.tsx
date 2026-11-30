@@ -1,13 +1,14 @@
 import { useState } from "react"
+import { productLabels } from "#src/catalog/products.ts"
+import type { Source } from "#src/import/csv.ts"
 import {
   type Columns,
   fields,
-  labels,
+  isOptionalField,
   mappingError,
-  type Source,
   suggest,
-} from "#src/catalog.ts"
-import { Dialog } from "#src/Dialog.tsx"
+} from "#src/import/mapping.ts"
+import { Dialog } from "#src/ui/Dialog.tsx"
 
 export function MappingDialog({
   source,
@@ -38,11 +39,11 @@ export function MappingDialog({
         </p>
         <div id="mapFields">
           {fields.map((field) => {
-            const optional = field === "color" || field === "category"
+            const optional = isOptionalField(field)
             return (
               <div className="mapRow" key={field}>
                 <label htmlFor={"column-" + field}>
-                  {labels[field]}
+                  {productLabels[field]}
                   <small className="muted">
                     {optional ? "Opcional" : "Obrigatório"}
                   </small>

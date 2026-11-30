@@ -1,5 +1,5 @@
-import type { Product } from "#src/catalog.ts"
-import { price } from "#src/price.ts"
+import { price } from "#src/catalog/price.ts"
+import type { Product } from "#src/catalog/products.ts"
 
 type Props = { items: Product[]; issues: string[][] }
 function Swatch({ item, className }: { item: Product; className: string }) {

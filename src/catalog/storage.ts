@@ -1,6 +1,10 @@
-import { type Catalog, issuesFor, type Product } from "#src/catalog.ts"
-
-const required = ["sku", "name", "price"] as const
+import {
+  type Catalog,
+  issuesFor,
+  maxProducts,
+  type Product,
+  requiredFields,
+} from "#src/catalog/products.ts"
 
 export const catalogKey = "crivo.catalog.v1"
 function readStoredProduct(item: unknown): unknown {
@@ -19,7 +23,7 @@ function isProduct(item: unknown): item is Product {
   if (!item || typeof item !== "object") return false
   const row = item as Record<string, unknown>
   return (
-    required.every((key) => typeof row[key] === "string") &&
+    requiredFields.every((key) => typeof row[key] === "string") &&
     ["category", "color"].every(
       (key) => row[key] === undefined || typeof row[key] === "string",
     )
@@ -47,7 +51,7 @@ export function restore(): { catalog: Catalog | null; error: string } {
       typeof saved.example === "boolean" &&
       Array.isArray(saved.items) &&
       saved.items.length > 0 &&
-      saved.items.length <= 200 &&
+      saved.items.length <= maxProducts &&
       saved.items.every(isProduct) &&
       issuesFor(saved.items).every((issues) => !issues.length)
     ) {

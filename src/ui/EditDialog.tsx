@@ -1,7 +1,9 @@
 import type { FormEvent } from "react"
-import { labels, type Product } from "#src/catalog.ts"
-import { Dialog } from "#src/Dialog.tsx"
-import { validPrice } from "#src/price.ts"
+import { validPrice } from "#src/catalog/price.ts"
+import { type Product, productLabels } from "#src/catalog/products.ts"
+import { Dialog } from "#src/ui/Dialog.tsx"
+
+const editableFields = ["name", "sku", "price"] as const
 
 export function EditDialog({
   item,
@@ -18,7 +20,7 @@ export function EditDialog({
     event.preventDefault()
     const form = event.currentTarget
     const next = { ...item }
-    for (const key of ["name", "sku", "price"] as const) {
+    for (const key of editableFields) {
       const input = form.elements.namedItem(key) as HTMLInputElement
       const value = input.value.trim()
       if (!value || (key === "price" && !validPrice(value))) {
@@ -40,9 +42,9 @@ export function EditDialog({
         <p className="summary">
           {issues.join(" · ") || "Ajuste os dados deste produto."}
         </p>
-        {(["name", "sku", "price"] as const).map((key) => (
+        {editableFields.map((key) => (
           <label key={key}>
-            {key === "price" ? "Preço em reais" : labels[key]}
+            {key === "price" ? "Preço em reais" : productLabels[key]}
             <input
               name={key}
               defaultValue={item[key]}
