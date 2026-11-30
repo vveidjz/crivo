@@ -19,7 +19,8 @@ dialog label {
   margin: 12px 0;
 }
 
-dialog input {
+dialog input,
+dialog textarea {
   width: 100%;
   border: 1px solid #98a7a5;
   border-radius: 5px;
