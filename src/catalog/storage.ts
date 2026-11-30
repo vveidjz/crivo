@@ -86,3 +86,16 @@ export function saveCatalog(
     return "unavailable"
   }
 }
+
+export function watchCatalog(onChange: () => void): () => void {
+  function handleStorage(event: StorageEvent): void {
+    if (
+      event.storageArea === localStorage &&
+      (event.key === catalogKey || event.key === null)
+    )
+      onChange()
+  }
+
+  window.addEventListener("storage", handleStorage)
+  return (): void => window.removeEventListener("storage", handleStorage)
+}

@@ -99,3 +99,27 @@ it("should preserve the previous confirmed catalog until replacement succeeds", 
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Segundo")
 })
+
+it("should refresh the saved catalog across tabs and preserve an active draft", async ({
+  page,
+  context,
+}): Promise<void> => {
+  await page.goto("/")
+  await upload(page, "sku,nome,preco\n001,Original,10")
+  await page.getByRole("button", { name: "Confirmar lote" }).click()
+  const other = await context.newPage()
+  await other.goto("/")
+  await upload(other, "sku,nome,preco\n002,Segundo,20")
+  other.once("dialog", (dialog): Promise<void> => dialog.accept())
+  await other.getByRole("button", { name: "Confirmar lote" }).click()
+  await expect(page.getByRole("article")).toContainText("Segundo")
+  await upload(page, "sku,nome,preco\n003,Rascunho,30")
+  await page.getByRole("button", { name: /Editar Rascunho/ }).click()
+  await page.getByLabel("Nome", { exact: true }).fill("Corrigido")
+  await page.getByRole("button", { name: "Salvar correção" }).click()
+  await upload(other, "sku,nome,preco\n004,Terceiro,40")
+  other.once("dialog", (dialog): Promise<void> => dialog.accept())
+  await other.getByRole("button", { name: "Confirmar lote" }).click()
+  await expect(page.getByRole("alert")).toContainText("outra aba")
+  await expect(page.getByRole("table")).toContainText("Corrigido")
+})

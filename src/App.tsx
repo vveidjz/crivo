@@ -1,7 +1,11 @@
 import type { ReactElement } from "react"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { issuesFor } from "#src/catalog/products.ts"
-import { restoreCatalog, saveCatalog } from "#src/catalog/storage.ts"
+import {
+  restoreCatalog,
+  saveCatalog,
+  watchCatalog,
+} from "#src/catalog/storage.ts"
 import type { Product } from "#src/catalog/types.ts"
 import { readFile } from "#src/import/csv.ts"
 import { readExample, sampleUrl } from "#src/import/example.ts"
@@ -34,6 +38,23 @@ export function App(): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null)
   const issues = issuesFor(catalog?.items ?? [])
   const pending = issues.filter((list): boolean => list.length > 0).length
+
+  const hasCatalog = catalog !== null
+  useEffect((): (() => void) | undefined => {
+    if (!hasCatalog) return
+    return watchCatalog((): void => {
+      if (!saved) {
+        setError(
+          "O catálogo salvo mudou em outra aba. Seu lote continua em revisão.",
+        )
+        return
+      }
+      const next = restoreCatalog()
+      setCatalog(next.catalog)
+      setSaved(next.catalog !== null)
+      setError(next.error)
+    })
+  }, [hasCatalog, saved])
 
   function startReview(next: Source, columns: Columns): void {
     if (
