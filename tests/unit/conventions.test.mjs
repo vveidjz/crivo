@@ -126,6 +126,21 @@ it("should enforce project conventions and accept the corresponding valid module
       "import type { Product } from './types.ts'\n\nexport type { Product }",
       [],
     ],
+    [
+      "tests/indirect.test.mjs",
+      "import { it } from 'node:test'\n\nconst title = 'review visual'\n\nit(title, () => {})",
+      ["Start the test title"],
+    ],
+    [
+      "tests/conditional.spec.ts",
+      "import {test as it} from '@playwright/test'\n\nit.skip(true, 'needs a different browser')",
+      [],
+    ],
+    [
+      "tests/template.test.mjs",
+      "import { it } from 'node:test'\n\nconst field = 'sku'\n\nit(`should map ${field}`, () => {})",
+      [],
+    ],
   ]
   for (const [path, code] of cases) {
     const file = join(root, path)
