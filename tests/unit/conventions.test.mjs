@@ -138,7 +138,11 @@ it("should enforce project conventions and accept the corresponding valid module
     ],
     [
       "tests/template.test.mjs",
-      "import { it } from 'node:test'\n\nconst field = 'sku'\n\nit(`should map ${field}`, () => {})",
+      `import { it } from 'node:test'
+
+const field = 'sku'
+
+it(\`should map \${field}\`, () => {})`,
       [],
     ],
     [
