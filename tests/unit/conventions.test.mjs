@@ -57,7 +57,7 @@ it("should enforce project conventions and accept the corresponding valid module
     ],
     [
       "tests/title.spec.ts",
-      "import { test as it } from '@playwright/test'\n\nit('preview visual', () => {})",
+      "import { test as it } from '@playwright/test'\n\nit('preview visual', (): void => {})",
       ["Start the test title"],
     ],
     [
@@ -95,6 +95,16 @@ it("should enforce project conventions and accept the corresponding valid module
       "src/styles/media.css",
       "@media (width < 680px) {\n  .one {\n    color: red;\n  }\n  .two {\n    color: blue;\n  }\n}",
       ["Separate sibling CSS"],
+    ],
+    [
+      "src/callback.ts",
+      "export const names = ['x'].map((name) => name.trim())",
+      ["Declare the TypeScript callback"],
+    ],
+    [
+      "src/typed-callback.ts",
+      "export const names = ['x'].map((name): string => name.trim())",
+      [],
     ],
   ]
   for (const [path, code] of cases) {

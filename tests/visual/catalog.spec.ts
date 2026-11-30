@@ -9,7 +9,7 @@ it.use({
   locale: "pt-BR",
 })
 
-it("should match the review screenshot", async ({ page }) => {
+it("should match the review screenshot", async ({ page }): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   await page.getByLabel("Só com pendências").check()
@@ -19,7 +19,7 @@ it("should match the review screenshot", async ({ page }) => {
   ).toHaveScreenshot("review.png", { animations: "disabled" })
 })
 
-it("should match the preview screenshot", async ({ page }) => {
+it("should match the preview screenshot", async ({ page }): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   await page.getByRole("button", { name: "Prévia do catálogo" }).click()
@@ -29,7 +29,7 @@ it("should match the preview screenshot", async ({ page }) => {
   })
 })
 
-it("should match the mapping screenshot", async ({ page }) => {
+it("should match the mapping screenshot", async ({ page }): Promise<void> => {
   await page.goto("/")
   await page.getByRole("button", { name: "Testar com exemplo" }).click()
   await expect(page.getByRole("combobox")).toHaveCount(5)
@@ -38,7 +38,7 @@ it("should match the mapping screenshot", async ({ page }) => {
   ).toHaveScreenshot("mapping.png", { animations: "disabled" })
 })
 
-it("should match the welcome screenshot", async ({ page }) => {
+it("should match the welcome screenshot", async ({ page }): Promise<void> => {
   await page.goto("/")
   await expect(page.locator(".hero-welcome")).toHaveScreenshot("welcome.png", {
     animations: "disabled",

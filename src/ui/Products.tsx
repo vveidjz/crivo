@@ -21,21 +21,23 @@ export function Review({
   saved,
   onEdit,
 }: ReviewProps): ReactElement {
-  if (onlyIssues && issues.every((list) => !list.length))
+  if (onlyIssues && issues.every((list): boolean => !list.length))
     return <p className="empty">Nenhuma pendência neste lote.</p>
   return (
     <table className="listing" aria-label="Produtos do arquivo">
       <thead>
         <tr>
-          {["Produto", "SKU", "Preço", "Situação", "Ação"].map((label) => (
-            <th key={label} scope="col">
-              {label}
-            </th>
-          ))}
+          {["Produto", "SKU", "Preço", "Situação", "Ação"].map(
+            (label): ReactElement => (
+              <th key={label} scope="col">
+                {label}
+              </th>
+            ),
+          )}
         </tr>
       </thead>
       <tbody>
-        {items.map((item, index) => {
+        {items.map((item, index): ReactElement | null => {
           const problems = issues[index]
           if (onlyIssues && !problems.length) return null
           return (
@@ -90,21 +92,23 @@ export function Review({
 export function Preview({ items, issues }: PreviewProps): ReactElement {
   return (
     <div className="cards">
-      {items.map((item, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: Preview preserves the immutable source record order.
-        <article key={index} className="card">
-          <Swatch item={item} className="sample" />
-          <div>
-            <small className="sku">{item.sku || "Sem SKU"}</small>
-            <h3>{item.name || "Sem nome"}</h3>
-            <small className="muted">{item.category || "Produto"}</small>
-            <p className="gridprice">{price(item.price)}</p>
-            {!!issues[index].length && (
-              <small className="issue">{issues[index].join(" · ")}</small>
-            )}
-          </div>
-        </article>
-      ))}
+      {items.map(
+        (item, index): ReactElement => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Preview preserves the immutable source record order.
+          <article key={index} className="card">
+            <Swatch item={item} className="sample" />
+            <div>
+              <small className="sku">{item.sku || "Sem SKU"}</small>
+              <h3>{item.name || "Sem nome"}</h3>
+              <small className="muted">{item.category || "Produto"}</small>
+              <p className="gridprice">{price(item.price)}</p>
+              {!!issues[index].length && (
+                <small className="issue">{issues[index].join(" · ")}</small>
+              )}
+            </div>
+          </article>
+        ),
+      )}
     </div>
   )
 }

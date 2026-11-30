@@ -31,8 +31,8 @@ export function parseCSV(
     throw Error("Confira as aspas e os separadores do CSV.")
   }
   const [headers = [], ...rows] = records
-    .map((row) => row.map((value) => value.trim()))
-    .filter((row) => row.length > 1 || row[0] !== "")
+    .map((row): string[] => row.map((value): string => value.trim()))
+    .filter((row): boolean => row.length > 1 || row[0] !== "")
   const names = headers.map(normalizeHeader)
   if (headers.length < 3)
     throw Error("Inclua pelo menos três colunas para SKU, nome e preço.")
@@ -40,7 +40,9 @@ export function parseCSV(
     throw Error("Cada coluna precisa de um nome único.")
   if (!rows.length || rows.length > maxProducts)
     throw Error(`Escolha um lote de 1 a ${maxProducts} produtos.`)
-  const invalid = rows.findIndex((row) => row.length !== headers.length)
+  const invalid = rows.findIndex(
+    (row): boolean => row.length !== headers.length,
+  )
   if (invalid >= 0)
     throw Error(
       "O registro " +

@@ -1,5 +1,5 @@
 import { productLabels, requiredFields } from "#src/catalog/products.ts"
-import type { Catalog } from "#src/catalog/types.ts"
+import type { Catalog, Product } from "#src/catalog/types.ts"
 import { normalizeHeader } from "#src/import/csv.ts"
 import type { Columns, Field, Source } from "#src/import/types.ts"
 
@@ -29,7 +29,9 @@ export function suggest(headers: string[]): Columns {
     columns[field] =
       exact >= 0
         ? exact
-        : names.findIndex((name) => aliases[field]?.includes(name))
+        : names.findIndex(
+            (name): boolean => aliases[field]?.includes(name) ?? false,
+          )
   }
   return columns
 }
@@ -37,12 +39,14 @@ export function suggest(headers: string[]): Columns {
 export function needsMapping(source: Source): boolean {
   const names = source.headers.map(normalizeHeader)
   return (
-    !requiredFields.every((field) =>
+    !requiredFields.every((field): boolean =>
       names.includes(normalizeHeader(productLabels[field])),
     ) ||
     names.some(
-      (name) =>
-        !fields.some((field) => normalizeHeader(productLabels[field]) === name),
+      (name): boolean =>
+        !fields.some(
+          (field): boolean => normalizeHeader(productLabels[field]) === name,
+        ),
     )
   )
 }
@@ -64,12 +68,14 @@ export function mappingError(headers: string[], columns: Columns): string {
 export function mapCatalog(source: Source, columns: Columns): Catalog {
   const problem = mappingError(source.headers, columns)
   if (problem) throw Error(problem)
-  const items = source.rows.map((row) => ({
-    sku: row[columns.sku],
-    name: row[columns.name],
-    price: row[columns.price],
-    category: row[columns.category],
-    color: row[columns.color],
-  }))
+  const items = source.rows.map(
+    (row): Product => ({
+      sku: row[columns.sku],
+      name: row[columns.name],
+      price: row[columns.price],
+      category: row[columns.category],
+      color: row[columns.color],
+    }),
+  )
   return { fileName: source.fileName, example: source.example, items }
 }

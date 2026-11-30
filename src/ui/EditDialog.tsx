@@ -38,21 +38,23 @@ export function EditDialog({
         <p className="summary">
           {issues.join(" · ") || "Ajuste os dados deste produto."}
         </p>
-        {editableFields.map((key) => (
-          <label key={key}>
-            {key === "price" ? "Preço em reais" : productLabels[key]}
-            <input
-              name={key}
-              defaultValue={item[key]}
-              required
-              inputMode={key === "price" ? "decimal" : "text"}
-              aria-describedby={key === "price" ? "priceHelp" : undefined}
-              onInput={(event): void =>
-                event.currentTarget.setCustomValidity("")
-              }
-            />
-          </label>
-        ))}
+        {editableFields.map(
+          (key): ReactElement => (
+            <label key={key}>
+              {key === "price" ? "Preço em reais" : productLabels[key]}
+              <input
+                name={key}
+                defaultValue={item[key]}
+                required
+                inputMode={key === "price" ? "decimal" : "text"}
+                aria-describedby={key === "price" ? "priceHelp" : undefined}
+                onInput={(event): void =>
+                  event.currentTarget.setCustomValidity("")
+                }
+              />
+            </label>
+          ),
+        )}
         <small id="priceHelp">Exemplo: 189,90</small>
         <div className="actions">
           <button type="button" className="btn" onClick={onDismiss}>

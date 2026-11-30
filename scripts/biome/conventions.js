@@ -65,6 +65,24 @@ export const namedTypeImports = defineRule({
   },
 })
 
+// The native useExplicitReturnType rule permits functions passed as arguments.
+export const callbackReturnType = defineRule({
+  query: ast("JS_ARROW_FUNCTION_EXPRESSION", "JS_FUNCTION_EXPRESSION"),
+  run(node, context) {
+    if (
+      /\.[cm]?tsx?$/.test(context.filePath) &&
+      node.parent?.kind === "JS_CALL_ARGUMENT_LIST" &&
+      !node.returnTypeAnnotation
+    ) {
+      registerDiagnostic(
+        node,
+        "error",
+        "Declare the TypeScript callback return type.",
+      )
+    }
+  },
+})
+
 function declarationGroup(item) {
   const declaration = item.exportClause ?? item
   switch (declaration.kind) {

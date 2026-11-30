@@ -15,7 +15,7 @@ async function upload(
 
 it("should keep the current batch on invalid files or cancelled mapping", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   for (const [csv, message] of [
@@ -42,7 +42,7 @@ it("should keep the current batch on invalid files or cancelled mapping", async 
 it("should map supplier data, fix all pending records, and reopen the saved catalog", async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await upload(
     page,

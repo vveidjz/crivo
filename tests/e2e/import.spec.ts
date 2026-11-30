@@ -1,7 +1,9 @@
 import { expect, test as it } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
-it("should open a CSV with canonical headers", async ({ page }) => {
+it("should open a CSV with canonical headers", async ({
+  page,
+}): Promise<void> => {
   await page.goto("/")
   await page
     .getByLabel("Arquivo CSV")
@@ -13,13 +15,13 @@ it("should open a CSV with canonical headers", async ({ page }) => {
 
 it("should keep a corrected draft when a replacement is declined", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   await page.getByRole("button", { name: "Editar Marfim, registro 5" }).click()
   await page.getByLabel("SKU", { exact: true }).fill("T-005")
   await page.getByRole("button", { name: "Salvar correção" }).click()
-  page.once("dialog", (dialog) => dialog.dismiss())
+  page.once("dialog", (dialog): Promise<void> => dialog.dismiss())
   await page
     .getByLabel("Arquivo CSV")
     .setInputFiles("tests/fixtures/catalog.csv")
@@ -29,7 +31,7 @@ it("should keep a corrected draft when a replacement is declined", async ({
 
 it("should map supplier columns using the first product as a sample", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await page
     .getByLabel("Arquivo CSV")
@@ -48,7 +50,7 @@ it("should map supplier columns using the first product as a sample", async ({
 
 it("should let a first-time visitor cancel the example and import the downloaded CSV", async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   await page.goto("/")
   const welcome = page.getByRole("heading", {
     name: "Importe e revise seu catálogo",
@@ -86,7 +88,7 @@ it("should let a first-time visitor cancel the example and import the downloaded
 
 it("should return home by keyboard and start another import after discarding corrections", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/?exemplo=fornecedor")
   await page.getByRole("button", { name: "Revisar lote" }).click()
   await page.getByRole("button", { name: "Editar Marfim, registro 5" }).click()
@@ -95,10 +97,10 @@ it("should return home by keyboard and start another import after discarding cor
 
   const home = page.getByRole("button", { name: "Crivo, voltar ao início" })
   await home.focus()
-  page.once("dialog", (dialog) => dialog.dismiss())
+  page.once("dialog", (dialog): Promise<void> => dialog.dismiss())
   await page.keyboard.press("Enter")
   await expect(page.locator("tbody")).toContainText("T-005")
-  page.once("dialog", (dialog) => dialog.accept())
+  page.once("dialog", (dialog): Promise<void> => dialog.accept())
   await home.click()
   await expect(
     page.getByRole("heading", { name: "Importe e revise seu catálogo" }),

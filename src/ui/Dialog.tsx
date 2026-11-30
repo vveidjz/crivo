@@ -9,7 +9,7 @@ export function Dialog({
   onDismiss,
 }: DialogProps): ReactElement {
   const ref = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
+  useLayoutEffect((): (() => void) | undefined => {
     const dialog = ref.current
     if (!dialog) return
     dialog.showModal()

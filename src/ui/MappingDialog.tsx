@@ -7,6 +7,7 @@ import {
   mappingError,
   suggest,
 } from "#src/import/mapping.ts"
+import type { Columns } from "#src/import/types.ts"
 import { Dialog } from "#src/ui/Dialog.tsx"
 import type { MappingDialogProps } from "#src/ui/types.ts"
 
@@ -15,7 +16,7 @@ export function MappingDialog({
   onApply,
   onDismiss,
 }: MappingDialogProps): ReactElement {
-  const [columns, setColumns] = useState(() => suggest(source.headers))
+  const [columns, setColumns] = useState((): Columns => suggest(source.headers))
   const issue = mappingError(source.headers, columns)
   return (
     <Dialog id="mapper" title="Mapear colunas" onDismiss={onDismiss}>
@@ -34,7 +35,7 @@ export function MappingDialog({
           linha.
         </p>
         <div id="mapFields">
-          {fields.map((field) => {
+          {fields.map((field): ReactElement => {
             const optional = isOptionalField(field)
             return (
               <div className="mapRow" key={field}>
@@ -57,11 +58,13 @@ export function MappingDialog({
                   <option value={-1}>
                     {optional ? "Ignorar campo" : "Selecionar coluna"}
                   </option>
-                  {source.headers.map((name, index) => (
-                    <option key={name} value={index}>
-                      {name} · {source.rows[0][index] || "(vazio)"}
-                    </option>
-                  ))}
+                  {source.headers.map(
+                    (name, index): ReactElement => (
+                      <option key={name} value={index}>
+                        {name} · {source.rows[0][index] || "(vazio)"}
+                      </option>
+                    ),
+                  )}
                 </select>
               </div>
             )

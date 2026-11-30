@@ -15,9 +15,9 @@ async function upload(
 
 it("should open catalogs from the prototype and let users recover from invalid storage", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     localStorage.setItem(
       "crivo.catalog.v1",
       JSON.stringify({
@@ -29,7 +29,7 @@ it("should open catalogs from the prototype and let users recover from invalid s
   )
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Legado")
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     localStorage.setItem("crivo.catalog.v1", '{"items":null}'),
   )
   await page.reload()
@@ -42,7 +42,7 @@ it("should open catalogs from the prototype and let users recover from invalid s
 
 it("should block incomplete batches and reopen confirmed data", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   const confirm = page.getByRole("button", { name: "Confirmar lote" })
@@ -64,7 +64,7 @@ it("should block incomplete batches and reopen confirmed data", async ({
 
 it("should preserve the previous confirmed catalog until replacement succeeds", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await upload(page, 'sku,nome,preco\n009,Original,"3,50"', "primeiro.csv")
   const confirm = page.getByRole("button", {
@@ -76,23 +76,25 @@ it("should preserve the previous confirmed catalog until replacement succeeds", 
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Original")
   await upload(page, "sku,nome,preco\n008,Segundo,12")
-  page.once("dialog", (dialog) => dialog.dismiss())
+  page.once("dialog", (dialog): Promise<void> => dialog.dismiss())
   await confirm.click()
   await expect(confirm).toBeEnabled()
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const original = Storage.prototype.setItem
     Storage.prototype.setItem = (): never => {
       Storage.prototype.setItem = original
       throw new DOMException("Quota", "QuotaExceededError")
     }
   })
-  page.once("dialog", (dialog) => dialog.accept())
+  page.once("dialog", (dialog): Promise<void> => dialog.accept())
   await confirm.click()
   await expect(page.getByRole("alert")).toContainText("Não foi possível salvar")
   expect(
-    await page.evaluate(() => localStorage.getItem("crivo.catalog.v1")),
+    await page.evaluate((): string | null =>
+      localStorage.getItem("crivo.catalog.v1"),
+    ),
   ).toContain("Original")
-  page.once("dialog", (dialog) => dialog.accept())
+  page.once("dialog", (dialog): Promise<void> => dialog.accept())
   await confirm.click()
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Segundo")

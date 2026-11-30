@@ -28,9 +28,9 @@ function isProduct(item: unknown): item is Product {
   if (!item || typeof item !== "object") return false
   const row = item as Record<string, unknown>
   return (
-    requiredFields.every((key) => typeof row[key] === "string") &&
+    requiredFields.every((key): boolean => typeof row[key] === "string") &&
     ["category", "color"].every(
-      (key) => row[key] === undefined || typeof row[key] === "string",
+      (key): boolean => row[key] === undefined || typeof row[key] === "string",
     )
   )
 }
@@ -58,7 +58,7 @@ export function restoreCatalog(): RestoreResult {
       saved.items.length > 0 &&
       saved.items.length <= maxProducts &&
       saved.items.every(isProduct) &&
-      issuesFor(saved.items).every((issues) => !issues.length)
+      issuesFor(saved.items).every((issues): boolean => !issues.length)
     ) {
       return { catalog: saved, error: "" }
     }

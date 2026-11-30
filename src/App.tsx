@@ -22,7 +22,7 @@ export function App(): ReactElement {
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const reviewHeading = useRef<HTMLHeadingElement>(null)
   const filterInput = useRef<HTMLInputElement>(null)
-  const [source, setSource] = useState<Source | null>(() =>
+  const [source, setSource] = useState<Source | null>((): Source | null =>
     initial.catalog === null &&
     new URLSearchParams(location.search).get("exemplo") === "fornecedor"
       ? readExample()
@@ -33,7 +33,7 @@ export function App(): ReactElement {
   const request = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const issues = issuesFor(catalog?.items ?? [])
-  const pending = issues.filter((list) => list.length).length
+  const pending = issues.filter((list): boolean => list.length > 0).length
 
   function startReview(next: Source, columns: Columns): void {
     if (
@@ -51,7 +51,7 @@ export function App(): ReactElement {
     setReviewing(true)
     setEditing(null)
     setError("")
-    requestAnimationFrame(() => reviewHeading.current?.focus())
+    requestAnimationFrame((): void => reviewHeading.current?.focus())
   }
 
   function goHome(): void {
@@ -71,7 +71,7 @@ export function App(): ReactElement {
       url.searchParams.delete("exemplo")
       window.history.replaceState(window.history.state, "", url)
     }
-    requestAnimationFrame(() => pageHeading.current?.focus())
+    requestAnimationFrame((): void => pageHeading.current?.focus())
   }
 
   async function openFile(file: File): Promise<void> {
@@ -93,21 +93,22 @@ export function App(): ReactElement {
 
   function saveCorrection(item: Product): void {
     if (!catalog) return
-    const updated = catalog.items.map((previous, index) =>
-      index === editing ? item : previous,
+    const updated = catalog.items.map(
+      (previous, index): Product => (index === editing ? item : previous),
     )
     const rowDisappears =
       editing !== null && onlyIssues && !issuesFor(updated)[editing].length
     setCatalog({ ...catalog, items: updated })
     setDirty(true)
     setEditing(null)
-    if (rowDisappears) requestAnimationFrame(() => filterInput.current?.focus())
+    if (rowDisappears)
+      requestAnimationFrame((): void => filterInput.current?.focus())
   }
 
   function confirmBatch(): void {
     if (!catalog || saved || pending) return
     request.current++
-    const result = saveCatalog(catalog, () =>
+    const result = saveCatalog(catalog, (): boolean =>
       window.confirm(
         `Substituir o catálogo salvo neste navegador pelo lote de ${catalog.fileName}?`,
       ),
@@ -129,7 +130,7 @@ export function App(): ReactElement {
     setDirty(false)
     setReviewing(false)
     setError("")
-    requestAnimationFrame(() => previewButton.current?.focus())
+    requestAnimationFrame((): void => previewButton.current?.focus())
   }
 
   const actions = (

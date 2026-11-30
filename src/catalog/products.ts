@@ -18,7 +18,7 @@ export function issuesFor(items: Product[]): string[][] {
     const key = item.sku.trim().toUpperCase()
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
-  return items.map((item) => {
+  return items.map((item): string[] => {
     const issues: string[] = []
     if (!item.name.trim()) issues.push("Informe o nome")
     if (!item.sku.trim()) issues.push("Informe o SKU")
