@@ -1,17 +1,32 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin"
 
+const typesFile = /(?:^|[/\\])(?:types|[^/\\]+\.types)\.ts$/
 const trivia = /(?:\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)*/y
 const comments = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g
 
 export const moduleLayout = defineRule({
   query: ast("JS_MODULE_ITEM_LIST"),
-  run(list) {
+  run(list, context) {
     const source = list.text
     let offset = 0
     let previous
     let hasFunction = false
     for (const item of list.children()) {
       const group = declarationGroup(item)
+      if (group === "import" && previous && previous !== "import") {
+        registerDiagnostic(
+          item,
+          "error",
+          "Place imports at the beginning of the module.",
+        )
+      }
+      if (typesFile.test(context.filePath) && !isTypeOnlyItem(item, group)) {
+        registerDiagnostic(
+          item,
+          "error",
+          "Keep runtime code outside the types module.",
+        )
+      }
       // The pinned Biome exposes trimmed node text. Read only the trivia between siblings.
       trivia.lastIndex = offset
       const gap = trivia.exec(source)[0].replace(comments, "#")
@@ -41,12 +56,27 @@ export const moduleLayout = defineRule({
 })
 
 export const separateTypes = defineRule({
-  query: ast("TS_TYPE_ALIAS_DECLARATION", "TS_INTERFACE_DECLARATION"),
+  query: ast(
+    "TS_TYPE_ALIAS_DECLARATION",
+    "TS_INTERFACE_DECLARATION",
+    "TS_OBJECT_TYPE",
+  ),
   run(node, context) {
+    if (node.kind === "TS_OBJECT_TYPE") {
+      let parent = node.parent
+      while (parent && parent.kind !== "JS_FORMAL_PARAMETER") {
+        if (
+          parent.kind === "JS_FUNCTION_BODY" ||
+          parent.kind === "TS_TYPE_ALIAS_DECLARATION"
+        )
+          return
+        parent = parent.parent
+      }
+      if (!parent) return
+    }
     if (
-      !/(?:^|[/\\])(?:types|[^/\\]+\.types)\.ts$|\.d\.[cm]?ts$/.test(
-        context.filePath,
-      )
+      !typesFile.test(context.filePath) &&
+      !/\.d\.[cm]?ts$/.test(context.filePath)
     ) {
       registerDiagnostic(
         node,
@@ -107,4 +137,17 @@ function declarationGroup(item) {
     default:
       return "statement"
   }
+}
+
+function isTypeOnlyItem(item, group) {
+  if (group === "type") return true
+  const clause = item.exportClause ?? item.importClause
+  if (!clause) return false
+  if (clause.typeToken) return true
+  const specifiers = clause.namedSpecifiers?.specifiers ?? clause.specifiers
+  return (
+    Array.isArray(specifiers) &&
+    specifiers.length > 0 &&
+    specifiers.every((specifier) => Boolean(specifier.typeToken))
+  )
 }

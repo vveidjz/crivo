@@ -106,6 +106,26 @@ it("should enforce project conventions and accept the corresponding valid module
       "export const names = ['x'].map((name): string => name.trim())",
       [],
     ],
+    [
+      "src/props.tsx",
+      "export function Swatch({color}: {color: string}): string { return color }",
+      ["Move this declaration"],
+    ],
+    [
+      "src/late.ts",
+      "export const active = true\n\nimport { price } from './price.ts'\n\nexport { price }",
+      ["Place imports at"],
+    ],
+    [
+      "src/store.types.ts",
+      "export interface Product { name: string }\n\nexport function price(): number {return 1}",
+      ["Keep runtime code"],
+    ],
+    [
+      "src/view.types.ts",
+      "import type { Product } from './types.ts'\n\nexport type { Product }",
+      [],
+    ],
   ]
   for (const [path, code] of cases) {
     const file = join(root, path)
