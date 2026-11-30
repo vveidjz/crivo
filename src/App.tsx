@@ -1,22 +1,22 @@
-import { useRef, useState } from "react"
+import type { ReactElement } from "react"
+import { useEffect, useRef, useState } from "react"
+import { issuesFor } from "#src/catalog/products.ts"
 import {
-  type Columns,
-  issuesFor,
-  mapCatalog,
-  needsMapping,
-  type Product,
-  readFile,
-  type Source,
-  suggest,
-} from "#src/catalog.ts"
-import { EditDialog } from "#src/EditDialog.tsx"
-import { readExample, sampleUrl } from "#src/examples.ts"
-import { MappingDialog } from "#src/MappingDialog.tsx"
-import { Preview, Review } from "#src/Products.tsx"
-import { catalogKey, restore } from "#src/storage.ts"
+  restoreCatalog,
+  saveCatalog,
+  watchCatalog,
+} from "#src/catalog/storage.ts"
+import type { Product } from "#src/catalog/types.ts"
+import { readFile } from "#src/import/csv.ts"
+import { readExample, sampleUrl } from "#src/import/example.ts"
+import { mapCatalog, needsMapping, suggest } from "#src/import/mapping.ts"
+import type { Columns, Source } from "#src/import/types.ts"
+import { EditDialog } from "#src/ui/EditDialog.tsx"
+import { MappingDialog } from "#src/ui/MappingDialog.tsx"
+import { Preview, Review } from "#src/ui/Products.tsx"
 
-export function App() {
-  const [initial] = useState(restore)
+export function App(): ReactElement {
+  const [initial] = useState(restoreCatalog)
   const [catalog, setCatalog] = useState(initial.catalog)
   const [saved, setSaved] = useState(initial.catalog !== null)
   const [editing, setEditing] = useState<number | null>(null)
@@ -26,7 +26,7 @@ export function App() {
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const reviewHeading = useRef<HTMLHeadingElement>(null)
   const filterInput = useRef<HTMLInputElement>(null)
-  const [source, setSource] = useState<Source | null>(() =>
+  const [source, setSource] = useState<Source | null>((): Source | null =>
     initial.catalog === null &&
     new URLSearchParams(location.search).get("exemplo") === "fornecedor"
       ? readExample()
@@ -37,8 +37,26 @@ export function App() {
   const request = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const issues = issuesFor(catalog?.items ?? [])
-  const pending = issues.filter((list) => list.length).length
-  function startReview(next: Source, columns: Columns) {
+  const pending = issues.filter((list): boolean => list.length > 0).length
+
+  const hasCatalog = catalog !== null
+  useEffect((): (() => void) | undefined => {
+    if (!hasCatalog) return
+    return watchCatalog((): void => {
+      if (!saved) {
+        setError(
+          "O catálogo salvo mudou em outra aba. Seu lote continua em revisão.",
+        )
+        return
+      }
+      const next = restoreCatalog()
+      setCatalog(next.catalog)
+      setSaved(next.catalog !== null)
+      setError(next.error)
+    })
+  }, [hasCatalog, saved])
+
+  function startReview(next: Source, columns: Columns): void {
     if (
       dirty &&
       !window.confirm(
@@ -54,10 +72,10 @@ export function App() {
     setReviewing(true)
     setEditing(null)
     setError("")
-    requestAnimationFrame(() => reviewHeading.current?.focus())
+    requestAnimationFrame((): void => reviewHeading.current?.focus())
   }
 
-  function goHome() {
+  function goHome(): void {
     if (
       dirty &&
       !window.confirm("Descartar as correções deste lote e voltar ao início?")
@@ -74,10 +92,10 @@ export function App() {
       url.searchParams.delete("exemplo")
       window.history.replaceState(window.history.state, "", url)
     }
-    requestAnimationFrame(() => pageHeading.current?.focus())
+    requestAnimationFrame((): void => pageHeading.current?.focus())
   }
 
-  async function openFile(file: File) {
+  async function openFile(file: File): Promise<void> {
     const id = ++request.current
     try {
       const next = await readFile(file)
@@ -94,40 +112,36 @@ export function App() {
     }
   }
 
-  function saveCorrection(item: Product) {
+  function saveCorrection(item: Product): void {
     if (!catalog) return
-    const updated = catalog.items.map((previous, index) =>
-      index === editing ? item : previous,
+    const updated = catalog.items.map(
+      (previous, index): Product => (index === editing ? item : previous),
     )
     const rowDisappears =
       editing !== null && onlyIssues && !issuesFor(updated)[editing].length
     setCatalog({ ...catalog, items: updated })
     setDirty(true)
     setEditing(null)
-    if (rowDisappears) requestAnimationFrame(() => filterInput.current?.focus())
+    if (rowDisappears)
+      requestAnimationFrame((): void => filterInput.current?.focus())
   }
-  function confirmBatch() {
+
+  function confirmBatch(): void {
     if (!catalog || saved || pending) return
     request.current++
-    try {
-      const previous = localStorage.getItem(catalogKey)
-      if (
-        previous !== null &&
-        !window.confirm(
-          "Substituir o catálogo salvo neste navegador pelo lote de " +
-            catalog.fileName +
-            "?",
-        )
+    const result = saveCatalog(catalog, (): boolean =>
+      window.confirm(
+        `Substituir o catálogo salvo neste navegador pelo lote de ${catalog.fileName}?`,
+      ),
+    )
+    if (result === "cancelled") return
+    if (result === "changed") {
+      setError(
+        "O catálogo salvo mudou em outra aba. Confirme novamente para substituir a versão atual.",
       )
-        return
-      if (localStorage.getItem(catalogKey) !== previous) {
-        setError(
-          "O catálogo salvo mudou em outra aba. Confirme novamente para substituir a versão atual.",
-        )
-        return
-      }
-      localStorage.setItem(catalogKey, JSON.stringify(catalog))
-    } catch {
+      return
+    }
+    if (result === "unavailable") {
       setError(
         "Não foi possível salvar. Mantenha a aba aberta, confira o espaço e as permissões do navegador e tente novamente.",
       )
@@ -137,14 +151,15 @@ export function App() {
     setDirty(false)
     setReviewing(false)
     setError("")
-    requestAnimationFrame(() => previewButton.current?.focus())
+    requestAnimationFrame((): void => previewButton.current?.focus())
   }
+
   const actions = (
     <div className="actions">
       <button
         type="button"
         className={catalog ? "link" : "btn primary"}
-        onClick={() => {
+        onClick={(): void => {
           request.current++
           setSource(readExample())
         }}
@@ -155,7 +170,7 @@ export function App() {
       <button
         type="button"
         className="btn"
-        onClick={() => fileInput.current?.click()}
+        onClick={(): void => fileInput.current?.click()}
       >
         {catalog ? "Abrir CSV" : "Importar meu CSV"}
       </button>
@@ -206,7 +221,7 @@ export function App() {
           type="file"
           accept=".csv,text/csv"
           ref={fileInput}
-          onChange={(event) => {
+          onChange={(event): void => {
             const file = event.target.files?.[0]
             event.target.value = ""
             if (file) void openFile(file)
@@ -239,7 +254,7 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={reviewing}
-                onClick={() => setReviewing(true)}
+                onClick={(): void => setReviewing(true)}
               >
                 Revisão do lote
               </button>
@@ -247,7 +262,7 @@ export function App() {
                 type="button"
                 ref={previewButton}
                 aria-pressed={!reviewing}
-                onClick={() => setReviewing(false)}
+                onClick={(): void => setReviewing(false)}
               >
                 {saved ? "Catálogo salvo" : "Prévia do catálogo"}
               </button>
@@ -274,7 +289,9 @@ export function App() {
                       ref={filterInput}
                       type="checkbox"
                       checked={onlyIssues}
-                      onChange={(event) => setOnlyIssues(event.target.checked)}
+                      onChange={(event): void =>
+                        setOnlyIssues(event.target.checked)
+                      }
                     />
                     Só com pendências
                   </label>
@@ -286,7 +303,7 @@ export function App() {
                   issues={issues}
                   onlyIssues={onlyIssues}
                   saved={saved}
-                  onEdit={(index) => {
+                  onEdit={(index): void => {
                     request.current++
                     setEditing(index)
                   }}
@@ -318,8 +335,8 @@ export function App() {
       {source && (
         <MappingDialog
           source={source}
-          onApply={(columns) => startReview(source, columns)}
-          onDismiss={() => setSource(null)}
+          onApply={(columns): void => startReview(source, columns)}
+          onDismiss={(): void => setSource(null)}
         />
       )}
       {catalog && editing !== null && (
@@ -327,7 +344,7 @@ export function App() {
           item={catalog.items[editing]}
           issues={issues[editing]}
           onSave={saveCorrection}
-          onDismiss={() => setEditing(null)}
+          onDismiss={(): void => setEditing(null)}
         />
       )}
     </>

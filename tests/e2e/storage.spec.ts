@@ -1,11 +1,23 @@
-import { expect, test } from "@playwright/test"
+import { expect, test as it, type Page } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
-test("opens catalogs from the prototype and lets users recover from invalid storage", async ({
+async function upload(
+  page: Page,
+  text: string | Buffer,
+  name = "fornecedor.csv",
+): Promise<void> {
+  await page.getByLabel("Arquivo CSV").setInputFiles({
+    name,
+    mimeType: "text/csv",
+    buffer: typeof text === "string" ? Buffer.from(text) : text,
+  })
+}
+
+it("should open catalogs from the prototype and let users recover from invalid storage", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     localStorage.setItem(
       "crivo.catalog.v1",
       JSON.stringify({
@@ -17,7 +29,7 @@ test("opens catalogs from the prototype and lets users recover from invalid stor
   )
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Legado")
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     localStorage.setItem("crivo.catalog.v1", '{"items":null}'),
   )
   await page.reload()
@@ -28,9 +40,9 @@ test("opens catalogs from the prototype and lets users recover from invalid stor
   await expect(page.getByRole("table")).toHaveCount(0)
 })
 
-test("blocks incomplete batches and reopens confirmed data", async ({
+it("should block incomplete batches and reopen confirmed data", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   const confirm = page.getByRole("button", { name: "Confirmar lote" })
@@ -50,23 +62,9 @@ test("blocks incomplete batches and reopens confirmed data", async ({
   await expect(page.getByRole("article")).toContainText("0007")
 })
 
-import type { Page } from "@playwright/test"
-
-async function upload(
-  page: Page,
-  text: string | Buffer,
-  name = "fornecedor.csv",
-) {
-  await page.getByLabel("Arquivo CSV").setInputFiles({
-    name,
-    mimeType: "text/csv",
-    buffer: typeof text === "string" ? Buffer.from(text) : text,
-  })
-}
-
-test("preserves the previous confirmed catalog until replacement succeeds", async ({
+it("should preserve the previous confirmed catalog until replacement succeeds", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await upload(page, 'sku,nome,preco\n009,Original,"3,50"', "primeiro.csv")
   const confirm = page.getByRole("button", {
@@ -78,24 +76,50 @@ test("preserves the previous confirmed catalog until replacement succeeds", asyn
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Original")
   await upload(page, "sku,nome,preco\n008,Segundo,12")
-  page.once("dialog", (dialog) => dialog.dismiss())
+  page.once("dialog", (dialog): Promise<void> => dialog.dismiss())
   await confirm.click()
   await expect(confirm).toBeEnabled()
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const original = Storage.prototype.setItem
-    Storage.prototype.setItem = () => {
+    Storage.prototype.setItem = (): never => {
       Storage.prototype.setItem = original
       throw new DOMException("Quota", "QuotaExceededError")
     }
   })
-  page.once("dialog", (dialog) => dialog.accept())
+  page.once("dialog", (dialog): Promise<void> => dialog.accept())
   await confirm.click()
   await expect(page.getByRole("alert")).toContainText("Não foi possível salvar")
   expect(
-    await page.evaluate(() => localStorage.getItem("crivo.catalog.v1")),
+    await page.evaluate((): string | null =>
+      localStorage.getItem("crivo.catalog.v1"),
+    ),
   ).toContain("Original")
-  page.once("dialog", (dialog) => dialog.accept())
+  page.once("dialog", (dialog): Promise<void> => dialog.accept())
   await confirm.click()
   await page.reload()
   await expect(page.getByRole("article")).toContainText("Segundo")
+})
+
+it("should refresh the saved catalog across tabs and preserve an active draft", async ({
+  page,
+  context,
+}): Promise<void> => {
+  await page.goto("/")
+  await upload(page, "sku,nome,preco\n001,Original,10")
+  await page.getByRole("button", { name: "Confirmar lote" }).click()
+  const other = await context.newPage()
+  await other.goto("/")
+  await upload(other, "sku,nome,preco\n002,Segundo,20")
+  other.once("dialog", (dialog): Promise<void> => dialog.accept())
+  await other.getByRole("button", { name: "Confirmar lote" }).click()
+  await expect(page.getByRole("article")).toContainText("Segundo")
+  await upload(page, "sku,nome,preco\n003,Rascunho,30")
+  await page.getByRole("button", { name: /Editar Rascunho/ }).click()
+  await page.getByLabel("Nome", { exact: true }).fill("Corrigido")
+  await page.getByRole("button", { name: "Salvar correção" }).click()
+  await upload(other, "sku,nome,preco\n004,Terceiro,40")
+  other.once("dialog", (dialog): Promise<void> => dialog.accept())
+  await other.getByRole("button", { name: "Confirmar lote" }).click()
+  await expect(page.getByRole("alert")).toContainText("outra aba")
+  await expect(page.getByRole("table")).toContainText("Corrigido")
 })

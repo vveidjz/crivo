@@ -1,7 +1,9 @@
-import { expect, test } from "@playwright/test"
+import { expect, test as it } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
-test("fixing one duplicate clears both SKU warnings", async ({ page }) => {
+it("should clear both SKU warnings when one duplicate is fixed", async ({
+  page,
+}): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   await page.getByLabel("Só com pendências").check()

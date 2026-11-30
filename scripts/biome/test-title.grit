@@ -1,0 +1,38 @@
+language js(typescript, jsx)
+
+JsCallExpression(callee=$runner, arguments=JsCallArguments(args=$args)) where {
+  $args <: [$title, ...],
+  or {
+    $runner <: or {
+      `it`,
+      `it.only`,
+      `it.todo`
+    },
+    and {
+      $runner <: or {
+        `it.skip`,
+        `it.fixme`,
+        `it.fail`
+      },
+      or {
+        $title <: or {
+          JsStringLiteralExpression(),
+          JsTemplateExpression()
+        },
+        $args <: [
+          ...,
+          or {
+            JsArrowFunctionExpression(),
+            JsFunctionExpression()
+          },
+        ]
+      }
+    }
+  },
+  not $title <: and { or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  },
+  r".should [^\s].*." },
+  register_diagnostic(span=$title, message="Start the test title with 'should' in a literal or inline template.")
+}

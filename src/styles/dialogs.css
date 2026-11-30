@@ -1,0 +1,95 @@
+dialog {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: min(420px, 94vw);
+  padding: 24px;
+  background: var(--panel);
+}
+
+dialog::backdrop {
+  background: #12273066;
+}
+
+dialog label {
+  display: grid;
+  gap: 3px;
+  color: var(--soft);
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+dialog input,
+dialog textarea {
+  width: 100%;
+  border: 1px solid #98a7a5;
+  border-radius: 5px;
+  padding: 9px;
+  color: var(--ink);
+}
+
+dialog .actions {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+#mapper {
+  width: min(550px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+}
+
+#mapFields {
+  margin: 16px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.mapRow {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.mapRow label {
+  font-size: 14px;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mapRow small {
+  font-weight: 400;
+}
+
+.mapRow select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #98a7a5;
+  border-radius: 5px;
+  padding: 6px;
+  color: var(--ink);
+  background: var(--panel);
+  font: inherit;
+}
+
+.mapRow select:focus-visible {
+  outline: 3px solid #436ed1;
+  outline-offset: 2px;
+}
+
+#mapSource {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  #mapper {
+    padding: 16px;
+  }
+
+  .mapRow {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 6px;
+  }
+}

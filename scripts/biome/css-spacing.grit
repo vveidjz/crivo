@@ -1,0 +1,53 @@
+language css
+
+// Rejoin everything after the first match, including any identical rule later in the file.
+pattern append_part($tail, $separator, $index) {
+  $part where {
+    if (not $index <: or {
+      0,
+      1
+    }) { $tail += $separator },
+    if (not $index <: 0) { $tail += $part },
+    $index += 1
+  }
+}
+
+pattern check_block($rest, $previous) {
+  $item where {
+    $rest <: r"(?s)((?:\s|/\*.*?\*/)*)(.*)"($gap, $body),
+    $separator = text($item),
+    $parts = split(string=$body, separator=$separator),
+    $tail = "",
+    $index = 0,
+    $parts <: every append_part(tail=$tail, separator=$separator, index=$index),
+    if (and {
+      not $previous <: "start",
+      not and { $previous <: "import", $item <: contains CssImportAtRule() },
+      not $gap <: r"(?s)(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/)*\n[ \t]*\r?\n.*"
+    }) {
+      register_diagnostic(span=$item, message="Separate sibling CSS blocks with a blank line.")
+    },
+    if ($item <: contains CssImportAtRule()) { $previous = "import" } else {
+      $previous = "block"
+    },
+    $rest = $tail
+  }
+}
+
+or {
+  CssQualifiedRule(),
+  CssAtRule()
+} as $first where {
+  not $first <: after or {
+    CssQualifiedRule(),
+    CssAtRule()
+  },
+  $first <: within or {
+    CssRuleBlock(rules=$list),
+    CssRoot(items=$list)
+  },
+  $list <: [$first, $_, ...],
+  $rest = text($list),
+  $previous = "start",
+  $list <: every check_block(rest=$rest, previous=$previous)
+}

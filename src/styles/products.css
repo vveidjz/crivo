@@ -1,0 +1,156 @@
+.listing,
+.card {
+  overflow-wrap: anywhere;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 650;
+  background: #f4f4ef;
+}
+
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+td {
+  font-size: 14px;
+}
+
+.swatch {
+  flex: none;
+  width: 31px;
+  height: 31px;
+  border-radius: 5px;
+  border: 1px solid #0002;
+  background: var(--swatch, #e1e4df);
+}
+
+.name {
+  font-weight: 620;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.good {
+  color: #225543;
+  background: #e8f1e8;
+}
+
+.bad {
+  color: var(--warn);
+  background: #fbebda;
+}
+
+.issue {
+  display: block;
+  color: var(--warn);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.sample {
+  height: 72px;
+  background: var(--swatch, #eef0ea);
+  border-bottom: 1px solid var(--line);
+}
+
+.card div:last-child {
+  padding: 12px;
+}
+
+.card h3 {
+  font-size: 17px;
+  margin: 5px 0;
+}
+
+.gridprice {
+  font-size: 14px;
+  padding-top: 6px;
+}
+
+@media (max-width: 680px) {
+  .listing thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+
+  .listing,
+  .listing tbody {
+    display: block;
+  }
+
+  .listing tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 0;
+  }
+
+  .listing td {
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+
+  .listing td:first-child {
+    grid-column: 1;
+  }
+
+  .listing td:nth-child(2) {
+    grid-column: 1;
+    font-size: 11px;
+  }
+
+  .listing td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .listing td:nth-child(4) {
+    grid-column: 1;
+  }
+
+  .listing td:last-child {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    text-align: right;
+  }
+
+  .cards {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  }
+}

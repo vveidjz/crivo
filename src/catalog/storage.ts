@@ -1,8 +1,17 @@
-import { type Catalog, issuesFor, type Product } from "#src/catalog.ts"
+import {
+  issuesFor,
+  maxProducts,
+  requiredFields,
+} from "#src/catalog/products.ts"
+import type {
+  Catalog,
+  Product,
+  RestoreResult,
+  SaveResult,
+} from "#src/catalog/types.ts"
 
-const required = ["sku", "name", "price"] as const
+const catalogKey = "crivo.catalog.v1"
 
-export const catalogKey = "crivo.catalog.v1"
 function readStoredProduct(item: unknown): unknown {
   if (!item || typeof item !== "object" || "name" in item) return item
   const legacy = item as Record<string, unknown>
@@ -19,14 +28,14 @@ function isProduct(item: unknown): item is Product {
   if (!item || typeof item !== "object") return false
   const row = item as Record<string, unknown>
   return (
-    required.every((key) => typeof row[key] === "string") &&
+    requiredFields.every((key): boolean => typeof row[key] === "string") &&
     ["category", "color"].every(
-      (key) => row[key] === undefined || typeof row[key] === "string",
+      (key): boolean => row[key] === undefined || typeof row[key] === "string",
     )
   )
 }
 
-export function restore(): { catalog: Catalog | null; error: string } {
+export function restoreCatalog(): RestoreResult {
   let raw: string | null
   try {
     raw = localStorage.getItem(catalogKey)
@@ -47,9 +56,9 @@ export function restore(): { catalog: Catalog | null; error: string } {
       typeof saved.example === "boolean" &&
       Array.isArray(saved.items) &&
       saved.items.length > 0 &&
-      saved.items.length <= 200 &&
+      saved.items.length <= maxProducts &&
       saved.items.every(isProduct) &&
-      issuesFor(saved.items).every((issues) => !issues.length)
+      issuesFor(saved.items).every((issues): boolean => !issues.length)
     ) {
       return { catalog: saved, error: "" }
     }
@@ -61,4 +70,32 @@ export function restore(): { catalog: Catalog | null; error: string } {
     error:
       "Não foi possível ler o catálogo salvo. Abra o CSV de origem para recuperar os produtos.",
   }
+}
+
+export function saveCatalog(
+  catalog: Catalog,
+  confirmReplacement: () => boolean,
+): SaveResult {
+  try {
+    const previous = localStorage.getItem(catalogKey)
+    if (previous !== null && !confirmReplacement()) return "cancelled"
+    if (localStorage.getItem(catalogKey) !== previous) return "changed"
+    localStorage.setItem(catalogKey, JSON.stringify(catalog))
+    return "saved"
+  } catch {
+    return "unavailable"
+  }
+}
+
+export function watchCatalog(onChange: () => void): () => void {
+  function handleStorage(event: StorageEvent): void {
+    if (
+      event.storageArea === localStorage &&
+      (event.key === catalogKey || event.key === null)
+    )
+      onChange()
+  }
+
+  window.addEventListener("storage", handleStorage)
+  return (): void => window.removeEventListener("storage", handleStorage)
 }

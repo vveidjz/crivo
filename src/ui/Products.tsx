@@ -1,8 +1,8 @@
-import type { Product } from "#src/catalog.ts"
-import { price } from "#src/price.ts"
+import type { ReactElement } from "react"
+import { price } from "#src/catalog/price.ts"
+import type { PreviewProps, ReviewProps, SwatchProps } from "#src/ui/types.ts"
 
-type Props = { items: Product[]; issues: string[][] }
-function Swatch({ item, className }: { item: Product; className: string }) {
+function Swatch({ item, className }: SwatchProps): ReactElement {
   const color =
     item.color && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : undefined
   return (
@@ -20,26 +20,24 @@ export function Review({
   onlyIssues,
   saved,
   onEdit,
-}: Props & {
-  onlyIssues: boolean
-  saved: boolean
-  onEdit: (index: number) => void
-}) {
-  if (onlyIssues && issues.every((list) => !list.length))
+}: ReviewProps): ReactElement {
+  if (onlyIssues && issues.every((list): boolean => !list.length))
     return <p className="empty">Nenhuma pendência neste lote.</p>
   return (
     <table className="listing" aria-label="Produtos do arquivo">
       <thead>
         <tr>
-          {["Produto", "SKU", "Preço", "Situação", "Ação"].map((label) => (
-            <th key={label} scope="col">
-              {label}
-            </th>
-          ))}
+          {["Produto", "SKU", "Preço", "Situação", "Ação"].map(
+            (label): ReactElement => (
+              <th key={label} scope="col">
+                {label}
+              </th>
+            ),
+          )}
         </tr>
       </thead>
       <tbody>
-        {items.map((item, index) => {
+        {items.map((item, index): ReactElement | null => {
           const problems = issues[index]
           if (onlyIssues && !problems.length) return null
           return (
@@ -77,7 +75,7 @@ export function Review({
                       ", registro " +
                       (index + 1)
                     }
-                    onClick={() => onEdit(index)}
+                    onClick={(): void => onEdit(index)}
                   >
                     Editar
                   </button>
@@ -91,24 +89,26 @@ export function Review({
   )
 }
 
-export function Preview({ items, issues }: Props) {
+export function Preview({ items, issues }: PreviewProps): ReactElement {
   return (
     <div className="cards">
-      {items.map((item, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: Preview preserves the immutable source record order.
-        <article key={index} className="card">
-          <Swatch item={item} className="sample" />
-          <div>
-            <small className="sku">{item.sku || "Sem SKU"}</small>
-            <h3>{item.name || "Sem nome"}</h3>
-            <small className="muted">{item.category || "Produto"}</small>
-            <p className="gridprice">{price(item.price)}</p>
-            {!!issues[index].length && (
-              <small className="issue">{issues[index].join(" · ")}</small>
-            )}
-          </div>
-        </article>
-      ))}
+      {items.map(
+        (item, index): ReactElement => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Preview preserves the immutable source record order.
+          <article key={index} className="card">
+            <Swatch item={item} className="sample" />
+            <div>
+              <small className="sku">{item.sku || "Sem SKU"}</small>
+              <h3>{item.name || "Sem nome"}</h3>
+              <small className="muted">{item.category || "Produto"}</small>
+              <p className="gridprice">{price(item.price)}</p>
+              {!!issues[index].length && (
+                <small className="issue">{issues[index].join(" · ")}</small>
+              )}
+            </div>
+          </article>
+        ),
+      )}
     </div>
   )
 }

@@ -1,29 +1,27 @@
+import type { ReactElement } from "react"
 import { useState } from "react"
+import { productLabels } from "#src/catalog/products.ts"
 import {
-  type Columns,
   fields,
-  labels,
+  isOptionalField,
   mappingError,
-  type Source,
   suggest,
-} from "#src/catalog.ts"
-import { Dialog } from "#src/Dialog.tsx"
+} from "#src/import/mapping.ts"
+import type { Columns } from "#src/import/types.ts"
+import { Dialog } from "#src/ui/Dialog.tsx"
+import type { MappingDialogProps } from "#src/ui/types.ts"
 
 export function MappingDialog({
   source,
   onApply,
   onDismiss,
-}: {
-  source: Source
-  onApply: (columns: Columns) => void
-  onDismiss: () => void
-}) {
-  const [columns, setColumns] = useState(() => suggest(source.headers))
+}: MappingDialogProps): ReactElement {
+  const [columns, setColumns] = useState((): Columns => suggest(source.headers))
   const issue = mappingError(source.headers, columns)
   return (
     <Dialog id="mapper" title="Mapear colunas" onDismiss={onDismiss}>
       <form
-        onSubmit={(event) => {
+        onSubmit={(event): void => {
           event.preventDefault()
           if (!issue) onApply(columns)
         }}
@@ -37,12 +35,12 @@ export function MappingDialog({
           linha.
         </p>
         <div id="mapFields">
-          {fields.map((field) => {
-            const optional = field === "color" || field === "category"
+          {fields.map((field): ReactElement => {
+            const optional = isOptionalField(field)
             return (
               <div className="mapRow" key={field}>
                 <label htmlFor={"column-" + field}>
-                  {labels[field]}
+                  {productLabels[field]}
                   <small className="muted">
                     {optional ? "Opcional" : "Obrigatório"}
                   </small>
@@ -50,7 +48,7 @@ export function MappingDialog({
                 <select
                   id={"column-" + field}
                   value={columns[field]}
-                  onChange={(event) =>
+                  onChange={(event): void =>
                     setColumns({
                       ...columns,
                       [field]: Number(event.target.value),
@@ -60,11 +58,13 @@ export function MappingDialog({
                   <option value={-1}>
                     {optional ? "Ignorar campo" : "Selecionar coluna"}
                   </option>
-                  {source.headers.map((name, index) => (
-                    <option key={name} value={index}>
-                      {name} · {source.rows[0][index] || "(vazio)"}
-                    </option>
-                  ))}
+                  {source.headers.map(
+                    (name, index): ReactElement => (
+                      <option key={name} value={index}>
+                        {name} · {source.rows[0][index] || "(vazio)"}
+                      </option>
+                    ),
+                  )}
                 </select>
               </div>
             )

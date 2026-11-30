@@ -1,11 +1,11 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test as it, type Page } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
 async function upload(
   page: Page,
   text: string | Buffer,
   name = "fornecedor.csv",
-) {
+): Promise<void> {
   await page.getByLabel("Arquivo CSV").setInputFiles({
     name,
     mimeType: "text/csv",
@@ -13,9 +13,9 @@ async function upload(
   })
 }
 
-test("keeps the current batch on invalid files or cancelled mapping", async ({
+it("should keep the current batch on invalid files or cancelled mapping", async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await startExampleReview(page)
   for (const [csv, message] of [
@@ -39,10 +39,10 @@ test("keeps the current batch on invalid files or cancelled mapping", async ({
   ).toBeDisabled()
 })
 
-test("maps supplier data, fixes all pending records, and reopens the saved catalog", async ({
+it("should map supplier data, fix all pending records, and reopen the saved catalog", async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   await page.goto("/")
   await upload(
     page,
@@ -83,4 +83,47 @@ test("maps supplier data, fixes all pending records, and reopens the saved catal
     'Papel, "Azul"',
   )
   await expect(reopened.getByRole("article").last()).toContainText("0002")
+})
+
+it("should preserve multiline fields when only the price changes", async ({
+  page,
+}): Promise<void> => {
+  await page.goto("/")
+  await upload(page, 'sku,nome,preco\n007,"Papel\r\nazul",13')
+  await page.getByRole("button", { name: /Editar Papel/ }).click()
+  await page.getByLabel("Preço em reais").fill("14")
+  await page.getByRole("button", { name: "Salvar correção" }).click()
+  await page.getByRole("button", { name: "Confirmar lote" }).click()
+  await page.reload()
+  expect(
+    await page.getByRole("article").getByRole("heading").textContent(),
+  ).toBe("Papel\r\nazul")
+  await expect(page.getByRole("article")).toContainText("14,00")
+})
+
+it("should leave an untouched draft without asking to discard corrections", async ({
+  page,
+}): Promise<void> => {
+  await page.goto("/")
+  await upload(page, "sku,nome,preco\n001,Tinta,10")
+  await page.getByRole("button", { name: /Editar Tinta/ }).click()
+  await page.getByRole("button", { name: "Salvar correção" }).click()
+  await page.getByRole("button", { name: /voltar ao início/ }).click()
+  await expect(
+    page.getByRole("heading", { name: "Importe e revise seu catálogo" }),
+  ).toBeVisible()
+})
+
+it("should keep the edit action reachable with a long supplier SKU", async ({
+  page,
+}): Promise<void> => {
+  await page.setViewportSize({ width: 900, height: 800 })
+  await page.goto("/")
+  await upload(page, `sku,nome,preco\n${"FORNECEDOR_".repeat(12)},Tinta,13`)
+  const edit = page.getByRole("button", { name: /Editar Tinta/ })
+  await expect(edit).toBeInViewport({ ratio: 1 })
+  await edit.click()
+  await expect(
+    page.getByRole("dialog", { name: "Editar produto" }),
+  ).toBeVisible()
 })
