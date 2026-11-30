@@ -1,7 +1,19 @@
-import { expect, test } from "@playwright/test"
+import { expect, test as it, type Page } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
-test("opens catalogs from the prototype and lets users recover from invalid storage", async ({
+async function upload(
+  page: Page,
+  text: string | Buffer,
+  name = "fornecedor.csv",
+): Promise<void> {
+  await page.getByLabel("Arquivo CSV").setInputFiles({
+    name,
+    mimeType: "text/csv",
+    buffer: typeof text === "string" ? Buffer.from(text) : text,
+  })
+}
+
+it("should open catalogs from the prototype and let users recover from invalid storage", async ({
   page,
 }) => {
   await page.goto("/")
@@ -28,7 +40,7 @@ test("opens catalogs from the prototype and lets users recover from invalid stor
   await expect(page.getByRole("table")).toHaveCount(0)
 })
 
-test("blocks incomplete batches and reopens confirmed data", async ({
+it("should block incomplete batches and reopen confirmed data", async ({
   page,
 }) => {
   await page.goto("/")
@@ -50,21 +62,7 @@ test("blocks incomplete batches and reopens confirmed data", async ({
   await expect(page.getByRole("article")).toContainText("0007")
 })
 
-import type { Page } from "@playwright/test"
-
-async function upload(
-  page: Page,
-  text: string | Buffer,
-  name = "fornecedor.csv",
-): Promise<void> {
-  await page.getByLabel("Arquivo CSV").setInputFiles({
-    name,
-    mimeType: "text/csv",
-    buffer: typeof text === "string" ? Buffer.from(text) : text,
-  })
-}
-
-test("preserves the previous confirmed catalog until replacement succeeds", async ({
+it("should preserve the previous confirmed catalog until replacement succeeds", async ({
   page,
 }) => {
   await page.goto("/")

@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test"
+import { expect, test as it } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
-test("opens a CSV with canonical headers", async ({ page }) => {
+it("should open a CSV with canonical headers", async ({ page }) => {
   await page.goto("/")
   await page
     .getByLabel("Arquivo CSV")
@@ -11,7 +11,7 @@ test("opens a CSV with canonical headers", async ({ page }) => {
   await expect(page.locator("tbody")).toContainText("Papel, azul")
 })
 
-test("keeps a corrected draft when a replacement is declined", async ({
+it("should keep a corrected draft when a replacement is declined", async ({
   page,
 }) => {
   await page.goto("/")
@@ -27,7 +27,7 @@ test("keeps a corrected draft when a replacement is declined", async ({
   await expect(page.locator("tbody tr")).toHaveCount(6)
 })
 
-test("maps supplier columns using the first product as a sample", async ({
+it("should map supplier columns using the first product as a sample", async ({
   page,
 }) => {
   await page.goto("/")
@@ -46,7 +46,7 @@ test("maps supplier columns using the first product as a sample", async ({
   await expect(page.locator("tbody")).toContainText("Argila")
 })
 
-test("lets a first-time visitor cancel the example and import the downloaded CSV", async ({
+it("should let a first-time visitor cancel the example and import the downloaded CSV", async ({
   page,
 }, testInfo) => {
   await page.goto("/")
@@ -84,7 +84,7 @@ test("lets a first-time visitor cancel the example and import the downloaded CSV
   ).toBeFocused()
 })
 
-test("returns home by keyboard and can start another import after discarding corrections", async ({
+it("should return home by keyboard and start another import after discarding corrections", async ({
   page,
 }) => {
   await page.goto("/?exemplo=fornecedor")

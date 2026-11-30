@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test as it, type Page } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
 async function upload(
@@ -13,7 +13,7 @@ async function upload(
   })
 }
 
-test("keeps the current batch on invalid files or cancelled mapping", async ({
+it("should keep the current batch on invalid files or cancelled mapping", async ({
   page,
 }) => {
   await page.goto("/")
@@ -39,7 +39,7 @@ test("keeps the current batch on invalid files or cancelled mapping", async ({
   ).toBeDisabled()
 })
 
-test("maps supplier data, fixes all pending records, and reopens the saved catalog", async ({
+it("should map supplier data, fix all pending records, and reopen the saved catalog", async ({
   page,
   context,
 }) => {

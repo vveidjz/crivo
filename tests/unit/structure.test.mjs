@@ -1,8 +1,8 @@
 import { deepEqual } from "node:assert/strict"
 import { readdirSync } from "node:fs"
-import { test } from "node:test"
+import { it } from "node:test"
 
-test("keeps test files and snapshots outside src", () => {
+it("should keep test files and snapshots outside src", () => {
   const entries = readdirSync("src", {
     recursive: true,
   })

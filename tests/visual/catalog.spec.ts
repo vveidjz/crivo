@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test"
+import { expect, test as it } from "@playwright/test"
 import { startExampleReview } from "#tests/helpers/example.ts"
 
-test.use({
+it.use({
   viewport: { width: 1280, height: 900 },
   deviceScaleFactor: 1,
   colorScheme: "light",
@@ -9,7 +9,7 @@ test.use({
   locale: "pt-BR",
 })
 
-test("review visual", async ({ page }) => {
+it("should match the review screenshot", async ({ page }) => {
   await page.goto("/")
   await startExampleReview(page)
   await page.getByLabel("Só com pendências").check()
@@ -19,7 +19,7 @@ test("review visual", async ({ page }) => {
   ).toHaveScreenshot("review.png", { animations: "disabled" })
 })
 
-test("preview visual", async ({ page }) => {
+it("should match the preview screenshot", async ({ page }) => {
   await page.goto("/")
   await startExampleReview(page)
   await page.getByRole("button", { name: "Prévia do catálogo" }).click()
@@ -29,7 +29,7 @@ test("preview visual", async ({ page }) => {
   })
 })
 
-test("mapping visual", async ({ page }) => {
+it("should match the mapping screenshot", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "Testar com exemplo" }).click()
   await expect(page.getByRole("combobox")).toHaveCount(5)
@@ -38,7 +38,7 @@ test("mapping visual", async ({ page }) => {
   ).toHaveScreenshot("mapping.png", { animations: "disabled" })
 })
 
-test("welcome visual", async ({ page }) => {
+it("should match the welcome screenshot", async ({ page }) => {
   await page.goto("/")
   await expect(page.locator(".hero-welcome")).toHaveScreenshot("welcome.png", {
     animations: "disabled",

@@ -1,5 +1,5 @@
 import { deepEqual, equal, match } from "node:assert/strict"
-import { test } from "node:test"
+import { it } from "node:test"
 import { issuesFor } from "#src/catalog/products.ts"
 import { parseCSV } from "#src/import/csv.ts"
 import { readExample } from "#src/import/example.ts"
@@ -10,7 +10,7 @@ import {
   suggest,
 } from "#src/import/mapping.ts"
 
-test("suggests supplier columns by normalized header", () => {
+it("should suggest supplier columns by normalized header", () => {
   const source = parseCSV("Valor;Referência;Descrição\n10;0001;Tinta", "a.csv")
   deepEqual(suggest(source.headers), {
     sku: 1,
@@ -22,7 +22,7 @@ test("suggests supplier columns by normalized header", () => {
   equal(needsMapping(source), true)
 })
 
-test("requires distinct source columns", () => {
+it("should require distinct source columns", () => {
   const headers = ["sku", "nome", "preco"]
   const columns = suggest(headers)
   equal(mappingError(headers, columns), "")
@@ -30,7 +30,7 @@ test("requires distinct source columns", () => {
   match(mappingError(headers, { ...columns, price: 0 }), /apenas um campo/)
 })
 
-test("maps a reordered source into a catalog", () => {
+it("should map a reordered source into a catalog", () => {
   const source = parseCSV(
     "Valor;Referência;Descrição\n12,50;007;Cobre",
     "a.csv",
@@ -41,12 +41,12 @@ test("maps a reordered source into a catalog", () => {
   equal(product.name, "Cobre")
 })
 
-test("recognizes both supplier SKU aliases", () => {
+it("should recognize both supplier SKU aliases", () => {
   equal(suggest(["Código", "Nome", "Preço"]).sku, 0)
   equal(suggest(["Referência", "Nome", "Preço"]).sku, 0)
 })
 
-test("finds three affected products in the demo", () => {
+it("should find three affected products in the demo", () => {
   const source = readExample()
   const catalog = mapCatalog(source, suggest(source.headers))
   equal(catalog.items.length, 6)

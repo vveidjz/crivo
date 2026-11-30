@@ -41,7 +41,8 @@
               }
             ]
           }
-        }
+        },
+        "useConsistentTestIt": "error"
       },
       "nursery": {
         "useExplicitReturnType": "error"
@@ -61,5 +62,11 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "plugins": [
+    {
+      "path": "./scripts/biome/test-title.grit",
+      "includes": ["tests/**/*.test.*", "tests/**/*.spec.*"]
+    }
+  ]
 }
