@@ -141,6 +141,26 @@ it("should enforce project conventions and accept the corresponding valid module
       "import { it } from 'node:test'\n\nconst field = 'sku'\n\nit(`should map ${field}`, () => {})",
       [],
     ],
+    [
+      "src/styles/documented.css",
+      ".a { color: red; }\n\n/* Definition for b */\n.b { color: blue; }\n.c { color: white; }",
+      ["Separate sibling CSS"],
+    ],
+    [
+      "src/styles/documented-valid.css",
+      ".a { color: red; }\n\n/* Definition for b */\n.b { color: blue; }\n\n.c { color: white; }",
+      [],
+    ],
+    [
+      "src/styles/repeated.css",
+      ".a { color: red; }\n\n.a { color: red; }\n.b { color: blue; }",
+      ["Separate sibling CSS"],
+    ],
+    [
+      "src/styles/imports.css",
+      '@import "./a.css";\n@import "./b.css";\n\n.a { color: blue; }',
+      [],
+    ],
   ]
   for (const [path, code] of cases) {
     const file = join(root, path)
