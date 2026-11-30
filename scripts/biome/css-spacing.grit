@@ -1,0 +1,26 @@
+language css
+
+or {
+  CssQualifiedRule(),
+  CssAtRule()
+} as $first where {
+  $first <: within or {
+    CssRuleBlock(rules=$rules),
+    CssRoot(items=$rules)
+  },
+  $rules <: [$first, $_, ...],
+  not $first <: contains CssImportAtRule(),
+  or { $first <: r"(?s).*\n([ \t]*)\}"($indent), $indent = "" },
+  $rules <: r"(?s).*?(\r?\n).*"($newline),
+  $separator = `$newline$newline$indent`,
+  $expected = join(list=$rules, separator=$separator),
+  $actual = text($rules),
+  not $actual <: $expected,
+  // Joining trimmed nodes excludes comments between them. Leave commented boundaries to review.
+  $sourceComments = split(string=$actual, separator="/*"),
+  $blockComments = split(string=$expected, separator="/*"),
+  $commentCount = length(target=$sourceComments),
+  $blockCommentCount = length(target=$blockComments),
+  $commentCount <: $blockCommentCount,
+  register_diagnostic(span=$rules, message="Separate sibling CSS blocks with one blank line.")
+}

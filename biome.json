@@ -35,9 +35,9 @@
           "options": {
             "patterns": [
               {
-                "group": ["**"],
+                "group": ["./**", "../**", "#src/**", "#tests/**"],
                 "importNamePattern": "default",
-                "message": "Use named imports."
+                "message": "Use named imports for project modules."
               }
             ]
           }
@@ -67,6 +67,11 @@
     {
       "path": "./scripts/biome/test-title.grit",
       "includes": ["tests/**/*.test.*", "tests/**/*.spec.*"]
+    },
+    "./scripts/biome/conventions.js",
+    {
+      "path": "./scripts/biome/css-spacing.grit",
+      "includes": ["src/**/*.css"]
     }
   ]
 }

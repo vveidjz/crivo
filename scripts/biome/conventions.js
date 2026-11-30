@@ -1,0 +1,92 @@
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin"
+
+const trivia = /(?:\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)*/y
+const comments = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g
+
+export const moduleLayout = defineRule({
+  query: ast("JS_MODULE_ITEM_LIST"),
+  run(list) {
+    const source = list.text
+    let offset = 0
+    let previous
+    let hasFunction = false
+    for (const item of list.children()) {
+      const group = declarationGroup(item)
+      // The pinned Biome exposes trimmed node text. Read only the trivia between siblings.
+      trivia.lastIndex = offset
+      const gap = trivia.exec(source)[0].replace(comments, "#")
+      offset = trivia.lastIndex + item.text.length
+      if (
+        previous &&
+        (group !== previous || group === "function" || group === "type") &&
+        !/\n[ \t]*\r?\n/.test(gap)
+      ) {
+        registerDiagnostic(
+          item,
+          "error",
+          "Leave a blank line between declaration groups and between functions or types.",
+        )
+      }
+      if (group === "variable" && hasFunction) {
+        registerDiagnostic(
+          item,
+          "error",
+          "Place module constants and variables before function declarations.",
+        )
+      }
+      if (group === "function") hasFunction = true
+      previous = group
+    }
+  },
+})
+
+export const separateTypes = defineRule({
+  query: ast("TS_TYPE_ALIAS_DECLARATION", "TS_INTERFACE_DECLARATION"),
+  run(node, context) {
+    if (
+      !/(?:^|[/\\])(?:types|[^/\\]+\.types)\.ts$|\.d\.[cm]?ts$/.test(
+        context.filePath,
+      )
+    ) {
+      registerDiagnostic(
+        node,
+        "error",
+        "Move this declaration to the owning area's types.ts or *.types.ts.",
+      )
+    }
+  },
+})
+
+export const namedTypeImports = defineRule({
+  query: ast("JS_IMPORT_NAMESPACE_CLAUSE"),
+  run(node) {
+    if (node.typeToken)
+      registerDiagnostic(node, "error", "Import the types you use by name.")
+  },
+})
+
+function declarationGroup(item) {
+  const declaration = item.exportClause ?? item
+  switch (declaration.kind) {
+    case "JS_IMPORT":
+      return "import"
+    case "JS_FUNCTION_DECLARATION":
+      return "function"
+    case "JS_VARIABLE_DECLARATION_CLAUSE":
+    case "JS_VARIABLE_STATEMENT":
+      for (const variable of declaration.declaration.declarators) {
+        const kind = variable.initializer?.expression.kind
+        if (
+          kind !== "JS_ARROW_FUNCTION_EXPRESSION" &&
+          kind !== "JS_FUNCTION_EXPRESSION"
+        )
+          return "variable"
+      }
+      return "function"
+    case "TS_INTERFACE_DECLARATION":
+    case "TS_TYPE_ALIAS_DECLARATION":
+      return "type"
+    default:
+      return "statement"
+  }
+}
