@@ -44,3 +44,19 @@ it("should check file type, byte limit and encoding", async () => {
   const batch = await readFile(new File(["sku;nome;preco\n007;x;1"], "a.csv"))
   equal(batch.rows[0][0], "007")
 })
+
+it("should choose the separator from complete records", () => {
+  const comma = parseCSV(
+    "SKU,Nome,Preço,Observação;interna\n001,Papel,10,ok",
+    "a.csv",
+  )
+  deepEqual(comma.headers, ["SKU", "Nome", "Preço", "Observação;interna"])
+  deepEqual(comma.rows, [["001", "Papel", "10", "ok"]])
+  const multiline = parseCSV(
+    '"SKU\nfornecedor";Nome;Preço\n001;Papel;10',
+    "b.csv",
+  )
+  deepEqual(multiline.headers, ["SKU\nfornecedor", "Nome", "Preço"])
+  deepEqual(multiline.rows, [["001", "Papel", "10"]])
+  throws(() => parseCSV('sku;nome;preco\n001;"Papel;10', "c.csv"), /aspas/)
+})
