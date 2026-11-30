@@ -6,7 +6,8 @@ import {
   requiredFields,
 } from "#src/catalog/products.ts"
 
-export const catalogKey = "crivo.catalog.v1"
+const catalogKey = "crivo.catalog.v1"
+
 function readStoredProduct(item: unknown): unknown {
   if (!item || typeof item !== "object" || "name" in item) return item
   const legacy = item as Record<string, unknown>
@@ -30,7 +31,7 @@ function isProduct(item: unknown): item is Product {
   )
 }
 
-export function restore(): { catalog: Catalog | null; error: string } {
+export function restoreCatalog(): { catalog: Catalog | null; error: string } {
   let raw: string | null
   try {
     raw = localStorage.getItem(catalogKey)
@@ -64,5 +65,20 @@ export function restore(): { catalog: Catalog | null; error: string } {
     catalog: null,
     error:
       "Não foi possível ler o catálogo salvo. Abra o CSV de origem para recuperar os produtos.",
+  }
+}
+
+export function saveCatalog(
+  catalog: Catalog,
+  confirmReplacement: () => boolean,
+) {
+  try {
+    const previous = localStorage.getItem(catalogKey)
+    if (previous !== null && !confirmReplacement()) return "cancelled"
+    if (localStorage.getItem(catalogKey) !== previous) return "changed"
+    localStorage.setItem(catalogKey, JSON.stringify(catalog))
+    return "saved"
+  } catch {
+    return "unavailable"
   }
 }

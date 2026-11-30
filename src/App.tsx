@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { issuesFor, type Product } from "#src/catalog/products.ts"
-import { catalogKey, restore } from "#src/catalog/storage.ts"
+import { restoreCatalog, saveCatalog } from "#src/catalog/storage.ts"
 import { readFile, type Source } from "#src/import/csv.ts"
 import { readExample, sampleUrl } from "#src/import/example.ts"
 import {
@@ -14,7 +14,7 @@ import { MappingDialog } from "#src/ui/MappingDialog.tsx"
 import { Preview, Review } from "#src/ui/Products.tsx"
 
 export function App() {
-  const [initial] = useState(restore)
+  const [initial] = useState(restoreCatalog)
   const [catalog, setCatalog] = useState(initial.catalog)
   const [saved, setSaved] = useState(initial.catalog !== null)
   const [editing, setEditing] = useState<number | null>(null)
@@ -107,25 +107,19 @@ export function App() {
   function confirmBatch() {
     if (!catalog || saved || pending) return
     request.current++
-    try {
-      const previous = localStorage.getItem(catalogKey)
-      if (
-        previous !== null &&
-        !window.confirm(
-          "Substituir o catálogo salvo neste navegador pelo lote de " +
-            catalog.fileName +
-            "?",
-        )
+    const result = saveCatalog(catalog, () =>
+      window.confirm(
+        `Substituir o catálogo salvo neste navegador pelo lote de ${catalog.fileName}?`,
+      ),
+    )
+    if (result === "cancelled") return
+    if (result === "changed") {
+      setError(
+        "O catálogo salvo mudou em outra aba. Confirme novamente para substituir a versão atual.",
       )
-        return
-      if (localStorage.getItem(catalogKey) !== previous) {
-        setError(
-          "O catálogo salvo mudou em outra aba. Confirme novamente para substituir a versão atual.",
-        )
-        return
-      }
-      localStorage.setItem(catalogKey, JSON.stringify(catalog))
-    } catch {
+      return
+    }
+    if (result === "unavailable") {
       setError(
         "Não foi possível salvar. Mantenha a aba aberta, confira o espaço e as permissões do navegador e tente novamente.",
       )
